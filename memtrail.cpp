@@ -623,6 +623,13 @@ _update(struct header_t *hdr,
 }
 
 
+static inline bool
+is_power_of_two(size_t x)
+{
+   return x != 0 && (x & (x - 1)) == 0;
+}
+
+
 static void *
 _memalign(size_t alignment, size_t size, unw_context_t *uc)
 {
@@ -630,9 +637,14 @@ _memalign(size_t alignment, size_t size, unw_context_t *uc)
    struct header_t *hdr;
    void *res;
 
-   if ((alignment & (alignment - 1)) != 0 ||
-       (alignment & (sizeof(void*) - 1)) != 0) {
+   if (!is_power_of_two(alignment)) {
+      errno = EINVAL;
       return NULL;
+   }
+
+   // Never align less than malloc does, which also keeps the header aligned.
+   if (alignment < MIN_ALIGN) {
+      alignment = MIN_ALIGN;
    }
 
    if (size == 0) {
@@ -722,6 +734,17 @@ extern "C"
 PUBLIC void *
 memalign(size_t alignment, size_t size)
 {
+   // Like glibc, round alignments that are not a power of two up to one.
+   if (alignment > SIZE_MAX / 2 + 1) {
+      errno = EINVAL;
+      return NULL;
+   }
+   size_t rounded = 1;
+   while (rounded < alignment) {
+      rounded <<= 1;
+   }
+   alignment = rounded;
+
    unw_context_t uc;
    unw_getcontext(&uc);
    return _memalign(alignment, size, &uc);

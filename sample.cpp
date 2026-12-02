@@ -232,6 +232,27 @@ test_memalign(void)
    p = memalign(sizeof (void*), 0);
    assert(p);
    free(p);
+
+   // alignments below malloc's, or zero, behave like malloc
+   static const size_t small[] = {0, 1, 2, 4};
+   for (size_t alignment : small) {
+      p = memalign(alignment, 10);
+      assert(p);
+      assert(((size_t)p & (sizeof (void*) - 1)) == 0);
+      free(p);
+   }
+
+   // alignments that are not a power of two are rounded up
+   p = memalign(24, 10);
+   assert(p);
+   assert(((size_t)p & 31) == 0);
+   free(p);
+
+   // alignments that cannot be rounded up fail
+   errno = 0;
+   p = memalign(SIZE_MAX, 10);
+   assert(!p);
+   assert(errno == EINVAL);
 }
 
 
@@ -257,6 +278,22 @@ test_aligned_alloc(void)
    p = aligned_alloc(sizeof (void*), 0);
    assert(p);
    free(p);
+
+   // alignments below malloc's behave like malloc
+   p = aligned_alloc(2, 10);
+   assert(p);
+   assert(((size_t)p & (sizeof (void*) - 1)) == 0);
+   free(p);
+
+   // zero or non power of two alignments are invalid
+   errno = 0;
+   p = aligned_alloc(0, 10);
+   assert(!p);
+   assert(errno == EINVAL);
+   errno = 0;
+   p = aligned_alloc(24, 10);
+   assert(!p);
+   assert(errno == EINVAL);
 }
 
 
