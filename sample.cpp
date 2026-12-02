@@ -442,6 +442,16 @@ test_cxx_bad_alloc(void)
    // nothrow new still returns NULL
    assert(operator new(huge, std::nothrow) == nullptr);
    assert(operator new[](huge, std::align_val_t{64}, std::nothrow) == nullptr);
+
+   // nothrow new calls the new handler too, before returning NULL
+   new_handler_calls = 0;
+   std::set_new_handler(test_new_handler);
+   assert(operator new(huge, std::nothrow) == nullptr);
+   assert(new_handler_calls == 2);
+   new_handler_calls = 0;
+   std::set_new_handler(test_new_handler);
+   assert(operator new[](huge, std::align_val_t{64}, std::nothrow) == nullptr);
+   assert(new_handler_calls == 2);
 }
 
 

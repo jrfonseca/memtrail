@@ -1058,6 +1058,20 @@ _new(size_t alignment, size_t size, unw_context_t *uc)
    return ptr;
 }
 
+/**
+ * The nothrow operator new behaves like the throwing one, new handler
+ * included, but returns NULL instead of throwing.
+ */
+static void *
+_new_nothrow(size_t alignment, size_t size, unw_context_t *uc) noexcept
+{
+   try {
+      return _new(alignment, size, uc);
+   } catch (const std::bad_alloc &) {
+      return nullptr;
+   }
+}
+
 
 PUBLIC void *
 operator new(size_t size) noexcept(false) {
@@ -1107,7 +1121,7 @@ PUBLIC void *
 operator new(size_t size, const std::nothrow_t&) noexcept {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _malloc(size, &uc);
+   return _new_nothrow(MIN_ALIGN, size, &uc);
 }
 
 
@@ -1115,7 +1129,7 @@ PUBLIC void *
 operator new[] (size_t size, const std::nothrow_t&) noexcept {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _malloc(size, &uc);
+   return _new_nothrow(MIN_ALIGN, size, &uc);
 }
 
 
@@ -1175,7 +1189,7 @@ PUBLIC void *
 operator new(size_t size, std::align_val_t al, const std::nothrow_t&) noexcept {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _memalign(static_cast<size_t>(al), size, &uc);
+   return _new_nothrow(static_cast<size_t>(al), size, &uc);
 }
 
 
@@ -1183,7 +1197,7 @@ PUBLIC void *
 operator new[] (size_t size, std::align_val_t al, const std::nothrow_t&) noexcept {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _memalign(static_cast<size_t>(al), size, &uc);
+   return _new_nothrow(static_cast<size_t>(al), size, &uc);
 }
 
 
