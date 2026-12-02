@@ -505,7 +505,6 @@ class Filter(BaseFilter):
         exclude_functions = (),
         include_modules = (),
         exclude_modules = (),
-        default=None
     ):
 
         self.include_function_re = self._compile(include_functions)
@@ -513,22 +512,9 @@ class Filter(BaseFilter):
         self.include_module_re = self._compile(include_modules)
         self.exclude_module_re = self._compile(exclude_modules)
 
+        # Allocations matching nothing are only kept when there are no
+        # include patterns.
         includes = include_functions or include_modules
-        excludes = exclude_functions or exclude_modules
-
-        if default is None:
-            if excludes:
-                if includes:
-                    self.default = True
-                else:
-                    self.default = True
-            else:
-                if includes:
-                    self.default = False
-                else:
-                    self.default = True
-        else:
-            self.default = default
         self.default = not includes
 
     def _compile(self, patterns):
