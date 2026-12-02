@@ -560,15 +560,17 @@ def ReadMethod(fmt):
 class Parser:
 
     def __init__(self, log):
+        self.log_name = log
         self.log = open(log, 'rb')
+        self.gzip = None
         magic = self.log.read(2)
         if magic == b'\037\213':
             # gzip file
             self.log.seek(-4, os.SEEK_END)
             self.log_size, = struct.unpack('I', self.log.read(4))
-            del self.log
-            gzip = subprocess.Popen(['gzip', '-dc', log], stdout=subprocess.PIPE)
-            self.log = gzip.stdout
+            self.log.close()
+            self.gzip = subprocess.Popen(['gzip', '-dc', log], stdout=subprocess.PIPE)
+            self.log = self.gzip.stdout
         else:
             # raw data
             self.log.seek(0, os.SEEK_END)
@@ -586,13 +588,21 @@ class Parser:
         # TODO
         addrsize = self.read_byte()
 
+        event_pos = self.log_pos
         try:
             while True:
+                event_pos = self.log_pos
                 self.parse_event()
         except struct.error:
-            pass
+            # Running out of data is only expected between events.
+            if self.log_pos != event_pos:
+                sys.stderr.write('memtrail: warning: %s is truncated\n' % self.log_name)
         except KeyboardInterrupt:
             sys.stdout.write('\n')
+        finally:
+            self.log.close()
+            if self.gzip is not None:
+                self.gzip.wait()
 
     def parse_event(self):
         self.stamp += 1

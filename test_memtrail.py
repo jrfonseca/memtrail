@@ -2,11 +2,13 @@
 '''Unit tests for the memtrail script, run by `make test`.'''
 
 
+import contextlib
 import importlib.machinery
 import importlib.util
 import io
 import os
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -82,6 +84,29 @@ class FilterTest(unittest.TestCase):
     def test_exclude_module(self):
         self.assertFalse(self.accepts(exclude_modules=['libfoo']))
         self.assertTrue(self.accepts(exclude_modules=['libbar']))
+
+
+class ParserTest(unittest.TestCase):
+
+    # An uncompressed trace with two snapshot markers
+    TRACE = struct.pack('B', struct.calcsize('P')) + struct.pack('Pl', 0, 0) * 2
+
+    def parse(self, data):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, 'memtrail.data')
+            with open(path, 'wb') as stream:
+                stream.write(data)
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr), \
+                 contextlib.redirect_stdout(io.StringIO()):
+                memtrail.Dumper(path).parse()
+        return stderr.getvalue()
+
+    def test_complete(self):
+        self.assertEqual(self.parse(self.TRACE), '')
+
+    def test_truncated(self):
+        self.assertIn('truncated', self.parse(self.TRACE[:-5]))
 
 
 class RecordTest(unittest.TestCase):
