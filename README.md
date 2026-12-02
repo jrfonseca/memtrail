@@ -59,7 +59,7 @@ directory.
 
 View results with
 
-    memtrail report --show-maximum
+    memtrail report --show-maximum --output-graphs
 
 It will produce something like
 
@@ -99,8 +99,9 @@ It will produce something like
                 -> 22.86% (2,048B, 1x): _start
     memtrail.maximum.json written
 
-You can then use `gprof2dot.py` to obtain graphs highlighting memory leaks or
-consumption:
+With `--output-graphs` it also writes a JSON profile for each report, from
+which you can then use `gprof2dot.py` to obtain graphs highlighting memory
+leaks or consumption:
 
     gprof2dot.py -f json memtrail.maximum.json | dot -Tpng -o memtrail.maximum.png
 
