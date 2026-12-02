@@ -75,6 +75,9 @@ Run the application you want to debug as
 and it will generate a record `memtrail.data` in the current
 directory.
 
+Only that process is traced: neither the programs it executes nor the child
+processes it forks are.
+
 View results with
 
     memtrail report --show-maximum --output-graphs
