@@ -38,6 +38,8 @@ Requirements
 
 * binutils' addr2line
 
+* file
+
 * [libunwind](http://www.nongnu.org/libunwind/) (bundled as a git submodule,
   which requires autoconf, automake and libtool to build)
 
