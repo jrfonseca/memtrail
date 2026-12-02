@@ -865,14 +865,9 @@ reallocarray(void *ptr, size_t nmemb, size_t size)
    unw_context_t uc;
    unw_getcontext(&uc);
 
-   if (nmemb && size) {
-      size_t _size = nmemb * size;
-      if (_size < size) {
-         return NULL;
-      }
-      size = _size;
-   } else {
-      size = 0;
+   if (__builtin_mul_overflow(nmemb, size, &size)) {
+      errno = ENOMEM;
+      return NULL;
    }
 
    if (!ptr) {

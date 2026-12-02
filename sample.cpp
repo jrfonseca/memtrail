@@ -172,6 +172,16 @@ test_reallocarray(void)
    // integer overflow
    p = reallocarray(p, large, large);
    assert(!p);
+
+   // integer overflow whose truncated product exceeds either factor
+   size_t factor = ((size_t)1 << (sizeof (size_t) * 4)) + 1;
+   p = reallocarray(NULL, 16, 1);
+   assert(p);
+   errno = 0;
+   void *q = reallocarray(p, factor, factor);
+   assert(!q);
+   assert(errno == ENOMEM);
+   free(p);   // the original must survive the failure
 }
 
 
