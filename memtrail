@@ -561,22 +561,18 @@ class Parser:
 
     def __init__(self, log):
         self.log_name = log
-        self.log = open(log, 'rb')
+        self.file = open(log, 'rb')
+        self.file_size = os.fstat(self.file.fileno()).st_size
         self.gzip = None
-        magic = self.log.read(2)
+        magic = os.pread(self.file.fileno(), 2, 0)
         if magic == b'\037\213':
-            # gzip file
-            self.log.seek(-4, os.SEEK_END)
-            self.log_size, = struct.unpack('I', self.log.read(4))
-            self.log.close()
-            self.gzip = subprocess.Popen(['gzip', '-dc', log], stdout=subprocess.PIPE)
+            # gzip file.  Have gzip read from our file, so that the shared file
+            # position tells progress, as the uncompressed size is unknown.
+            self.gzip = subprocess.Popen(['gzip', '-dc'], stdin=self.file, stdout=subprocess.PIPE)
             self.log = self.gzip.stdout
         else:
             # raw data
-            self.log.seek(0, os.SEEK_END)
-            self.log_size = self.log.tell()
-            assert self.log_size == os.path.getsize(log)
-            self.log.seek(0, os.SEEK_SET)
+            self.log = self.file
         self.log_pos = 0
 
         self.stamp = 0
@@ -601,6 +597,7 @@ class Parser:
             sys.stdout.write('\n')
         finally:
             self.log.close()
+            self.file.close()
             if self.gzip is not None:
                 self.gzip.wait()
 
@@ -646,7 +643,9 @@ class Parser:
         pass
 
     def progress(self):
-        return self.log_pos*100/self.log_size
+        # How far into the file has been read (by us, or by gzip)
+        position = os.lseek(self.file.fileno(), 0, os.SEEK_CUR)
+        return position*100/max(self.file_size, 1)
 
     def read(self, size):
         data = self.log.read(size)

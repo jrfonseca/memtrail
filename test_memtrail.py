@@ -3,6 +3,7 @@
 
 
 import contextlib
+import gzip
 import importlib.machinery
 import importlib.util
 import io
@@ -107,6 +108,21 @@ class ParserTest(unittest.TestCase):
 
     def test_truncated(self):
         self.assertIn('truncated', self.parse(self.TRACE[:-5]))
+
+    def test_progress(self):
+        # gzip records the uncompressed size of the last member only (and
+        # modulo 4 GiB), so it can't be used to measure progress.
+        header, events = self.TRACE[:1], self.TRACE[1:] * 1000
+        data = gzip.compress(header + events) + gzip.compress(events[:16])
+        with tempfile.TemporaryDirectory() as tmpdir:
+            path = os.path.join(tmpdir, 'memtrail.data')
+            with open(path, 'wb') as stream:
+                stream.write(data)
+            parser = memtrail.Parser(path)
+            progress = []
+            parser.handle_event = lambda *args: progress.append(parser.progress())
+            parser.parse()
+        self.assertTrue(all(0 <= p <= 100 for p in progress), (min(progress), max(progress)))
 
 
 class RecordTest(unittest.TestCase):
