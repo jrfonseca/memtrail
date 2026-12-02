@@ -65,6 +65,19 @@ package, found through `pkg-config`), remove the empty `libunwind` directory
 that a non-recursive clone leaves behind.
 
 
+Test
+====
+
+    make test
+
+records and reports the bundled `sample` program, which exercises all the
+intercepted allocation functions, and fails if any of its checks do.  To also
+measure code coverage of the library (written to `coverage.html`, which
+requires [gcovr](https://gcovr.com/)), run
+
+    make COVERAGE=1 test
+
+
 Usage
 =====
 
