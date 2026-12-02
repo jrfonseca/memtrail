@@ -84,7 +84,7 @@ def record(args):
 
     ld_preload = os.path.abspath(os.path.join(os.path.dirname(__file__), 'libmemtrail.so'))
     if not os.path.exists(ld_preload):
-        sys.error.write('memtrail: error: %s not found\n' % ld_preload)
+        sys.stderr.write('memtrail: error: %s not found\n' % ld_preload)
         sys.exit(1)
 
     if options.debug:

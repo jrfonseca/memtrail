@@ -6,13 +6,19 @@ import importlib.machinery
 import importlib.util
 import io
 import os
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
+
+
+MEMTRAIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'memtrail')
 
 
 def load_memtrail():
     # The script has no .py extension, so it can't simply be imported.
-    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'memtrail')
-    loader = importlib.machinery.SourceFileLoader('memtrail', path)
+    loader = importlib.machinery.SourceFileLoader('memtrail', MEMTRAIL)
     spec = importlib.util.spec_from_loader('memtrail', loader)
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
@@ -70,6 +76,19 @@ class FilterTest(unittest.TestCase):
     def test_exclude_module(self):
         self.assertFalse(self.accepts(exclude_modules=['libfoo']))
         self.assertTrue(self.accepts(exclude_modules=['libbar']))
+
+
+class RecordTest(unittest.TestCase):
+
+    def test_missing_library(self):
+        # A copy of the script without libmemtrail.so next to it
+        with tempfile.TemporaryDirectory() as tmpdir:
+            script = os.path.join(tmpdir, 'memtrail')
+            shutil.copy(MEMTRAIL, script)
+            p = subprocess.run([sys.executable, script, 'record', 'true'],
+                               capture_output=True, text=True)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn('libmemtrail.so not found', p.stderr)
 
 
 if __name__ == '__main__':
