@@ -30,13 +30,16 @@ Requirements
 
 * Linux
 
+* A C/C++ compiler (GCC or Clang)
+
 * Python 3
 
 * gzip
 
 * binutils' addr2line
 
-* [libunwind](http://www.nongnu.org/libunwind/) (bundled as a git submodule)
+* [libunwind](http://www.nongnu.org/libunwind/) (bundled as a git submodule,
+  which requires autoconf, automake and libtool to build)
 
 * [gprof2dot](https://github.com/jrfonseca/gprof2dot) for graph output
 
@@ -44,7 +47,22 @@ Requirements
 Build
 =====
 
+libunwind is bundled as a git submodule, so either clone with
+
+    git clone --recursive https://github.com/jrfonseca/memtrail.git
+
+or fetch it in an existing checkout with
+
+    git submodule update --init
+
+and then build with
+
     make
+
+The build uses the bundled libunwind whenever the `libunwind` directory exists.
+To build against the system's libunwind instead (e.g. the `libunwind-dev`
+package, found through `pkg-config`), remove the empty `libunwind` directory
+that a non-recursive clone leaves behind.
 
 
 Usage
