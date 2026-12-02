@@ -586,10 +586,7 @@ init(struct header_t *hdr,
    hdr->size = size;
    hdr->allocated = true;
    hdr->pending = false;
-
-   // Presume allocations created by libstdc++ before we initialized are
-   // internal.  This is necessary to ignore its emergency_pool global.
-   hdr->internal = fd == -1;
+   hdr->internal = false;
 
    if (RECORD) {
       hdr->addr_count = libunwind_backtrace(uc, hdr->addrs, ARRAY_SIZE(hdr->addrs));
@@ -605,6 +602,13 @@ _update(struct header_t *hdr,
         bool allocating = true)
 {
    pthread_mutex_lock(&mutex);
+
+   if (allocating) {
+      // Presume allocations created by libstdc++ before we initialized are
+      // internal.  This is necessary to ignore its emergency_pool global.
+      // Checked here as fd is only safe to read while holding the mutex.
+      hdr->internal = fd == -1;
+   }
 
    static int recursion = 0;
 
