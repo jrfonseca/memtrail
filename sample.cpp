@@ -197,6 +197,16 @@ test_posix_memalign(void)
    posix_memalign(&p, sizeof (void*), 0);
    assert(p);
    free(p);
+
+   // errors are positive, and leave the pointer untouched
+   void *sentinel = &sentinel;
+   p = sentinel;
+   assert(posix_memalign(&p, 64, huge) == ENOMEM);
+   assert(p == sentinel);
+   assert(posix_memalign(&p, 0, 16) == EINVAL);
+   assert(posix_memalign(&p, 3 * sizeof (void*), 16) == EINVAL);
+   assert(posix_memalign(&p, sizeof (void*) / 2, 16) == EINVAL);
+   assert(p == sentinel);
 }
 
 

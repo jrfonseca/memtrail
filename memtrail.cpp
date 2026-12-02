@@ -699,20 +699,22 @@ extern "C"
 PUBLIC int
 posix_memalign(void **memptr, size_t alignment, size_t size)
 {
-   *memptr = NULL;
-
-   if ((alignment & (alignment - 1)) != 0 ||
+   // POSIX requires a power of two multiple of sizeof(void *), and leaves
+   // *memptr untouched on failure.
+   if (alignment == 0 ||
+       (alignment & (alignment - 1)) != 0 ||
        (alignment & (sizeof(void*) - 1)) != 0) {
       return EINVAL;
    }
 
    unw_context_t uc;
    unw_getcontext(&uc);
-   *memptr =  _memalign(alignment, size, &uc);
-   if (!*memptr) {
-      return -ENOMEM;
+   void *ptr = _memalign(alignment, size, &uc);
+   if (!ptr) {
+      return ENOMEM;
    }
 
+   *memptr = ptr;
    return 0;
 }
 
