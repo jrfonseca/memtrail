@@ -58,6 +58,17 @@ readlink_fail.so: readlink_fail.c
 exit_alloc.so: exit_alloc.c
 	$(CC) -O0 -g2 -Wall -shared -fPIC -o $@ $<
 
+# Run a command under memtrail record, keeping its output in memtrail.record.out.
+define record
+	$(PYTHON) memtrail record $(1) > memtrail.record.out 2>&1; status=$$?; cat memtrail.record.out; exit $$status
+endef
+
+# Check the report's maximum matches the one the library printed at exit.
+define check_maximum
+	test "$$(sed -n 's/^memtrail: maximum \([0-9]*\) bytes$$/\1/p' memtrail.record.out)" = \
+	     "$$($(PYTHON) memtrail report --show-maximum | sed -n 's/^maximum: \([0-9,]*\)B$$/\1/p' | tr -d ,)"
+endef
+
 test: libmemtrail.so sample gprof2dot.py readlink_fail.so exit_alloc.so
 	$(CXX) $(CXXFLAGS) -DNDEBUG -fsyntax-only memtrail.cpp $$(pkg-config --cflags libunwind)
 	# check every symbol the version script exports is defined (_init and
@@ -77,7 +88,7 @@ test: libmemtrail.so sample gprof2dot.py readlink_fail.so exit_alloc.so
 ifeq ($(COVERAGE),1)
 	$(RM) *.gcda
 endif
-	$(PYTHON) memtrail record ./sample
+	$(call record,./sample)
 ifeq ($(COVERAGE),1)
 	$(PYTHON) -m gcovr --exclude-unreachable-branches --exclude-throw-branches --object-directory . --html-details coverage.html
 endif
@@ -88,6 +99,7 @@ endif
 	$(foreach FUNCTION, plugin_a_leak plugin_b_leak plugin_a_leak_again, grep -qw $(FUNCTION) memtrail.leaked.out &&) true
 	# check forked children are not traced
 	! grep -qw fork_child_leak memtrail.leaked.out
+	$(call check_maximum)
 	$(foreach LABEL, snapshot-0 snapshot-1 snapshot-1-delta maximum leaked, ./gprof2dot.py -f json memtrail.$(LABEL).json > memtrail.$(LABEL).dot ;)
 
 test-debug: libmemtrail.so sample

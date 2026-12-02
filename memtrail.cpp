@@ -620,7 +620,8 @@ _update(struct header_t *hdr,
          hdr = nullptr;
       } else {
          hdr->pending = true;
-         list_add(&hdr->list_head, &hdr_list);
+         // Append, so that pending updates are written out in order.
+         list_addtail(&hdr->list_head, &hdr_list);
       }
 
       if (!internal) {
