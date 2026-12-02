@@ -103,6 +103,10 @@ endif
 	$(foreach FUNCTION, plugin_a_leak plugin_b_leak plugin_a_leak_again, grep -qw $(FUNCTION) memtrail.leaked.out &&) true
 	# check forked children are not traced
 	! grep -qw fork_child_leak memtrail.leaked.out
+	# check libraries loaded through relative paths are found from elsewhere
+	$(RM) -r test-cwd && mkdir test-cwd && cp memtrail.data test-cwd/
+	cd test-cwd && $(PYTHON) ../memtrail report --show-leaks | grep -cw plugin_a_leak
+	$(RM) -r test-cwd
 	$(call check_maximum)
 	$(foreach LABEL, snapshot-0 snapshot-1 snapshot-1-delta maximum leaked, ./gprof2dot.py -f json memtrail.$(LABEL).json > memtrail.$(LABEL).dot ;)
 

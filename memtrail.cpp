@@ -275,7 +275,39 @@ struct Module {
    // Our own copy, as the loader frees its copy when the library is unloaded.
    char       *dli_fname;
    void       *dli_fbase;
+
+   // Absolute path written to the trace, as dli_fname may be relative.
+   char       *path;
 };
+
+
+/**
+ * Make a relative path absolute, against the current directory, using
+ * __libc_malloc.  Returns the path itself if already absolute.
+ */
+static char *
+_absolute_path(char *path)
+{
+   if (path[0] == '/') {
+      return path;
+   }
+
+   static char cwd[PATH_MAX];
+   if (!getcwd(cwd, sizeof cwd)) {
+      return path;
+   }
+
+   size_t cwd_len = strlen(cwd);
+   size_t path_len = strlen(path);
+   char *absolute = (char *)__libc_malloc(cwd_len + 1 + path_len + 1);
+   if (!absolute) {
+      return path;
+   }
+   memcpy(absolute, cwd, cwd_len);
+   absolute[cwd_len] = '/';
+   memcpy(absolute + cwd_len + 1, path, path_len + 1);
+   return absolute;
+}
 
 static Module modules[MAX_MODULES];
 static unsigned numModules = 0;
@@ -392,6 +424,9 @@ _lookup(PipeBuf &buf, void *addr) {
                module = &modules[numModules++];
                module->dli_fname = fname;
                module->dli_fbase = info.dli_fbase;
+               // Libraries loaded through relative paths are only found
+               // relative to the current directory at that time.
+               module->path = _absolute_path(fname);
                newModule = true;
             }
          }
@@ -408,7 +443,7 @@ _lookup(PipeBuf &buf, void *addr) {
    unsigned char moduleNo;
 
    if (sym->module) {
-      name = sym->module->dli_fname;
+      name = sym->module->path;
       offset = ((size_t)addr - (size_t)sym->module->dli_fbase);
       moduleNo = 1 + sym->module - modules;
    } else {

@@ -16,3 +16,4 @@ gprof2dot.py
 local
 peak_at_end
 sample
+test-cwd
