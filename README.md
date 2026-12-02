@@ -1,5 +1,4 @@
-About
-=====
+# About
 
 **memtrail** is a `LD_PRELOAD` based memory profiler and leak detector for Linux.
 
@@ -12,80 +11,73 @@ instrumentation, hence this project.
 
 [![build](https://github.com/jrfonseca/memtrail/actions/workflows/build.yml/badge.svg)](https://github.com/jrfonseca/memtrail/actions/workflows/build.yml)
 
-Features
---------
+## Features
 
-* Low runtime overhead
-
-* Will immediately output maximum memory allocated and total leaked memory at
+- Low runtime overhead
+- Will immediately output maximum memory allocated and total leaked memory at
   the end of program execution.
+- Text trees show callstacks for memory consumption or leaks
+- Can produce graphs showing flow of memory consumption or leaks
 
-* Text trees show callstacks for memory consumption or leaks
+# Requirements
 
-* Can produce graphs showing flow of memory consumption or leaks
-
-
-Requirements
-============
-
-* Linux
-
-* A C/C++ compiler (GCC or Clang)
-
-* Python 3
-
-* gzip
-
-* binutils' addr2line
-
-* file
-
-* [libunwind](http://www.nongnu.org/libunwind/) (bundled as a git submodule,
+- Linux
+- A C/C++ compiler (GCC or Clang)
+- Python 3
+- gzip
+- binutils' addr2line
+- file
+- [libunwind](http://www.nongnu.org/libunwind/) (bundled as a git submodule,
   which requires autoconf, automake and libtool to build)
+- [gprof2dot](https://github.com/jrfonseca/gprof2dot) for graph output
 
-* [gprof2dot](https://github.com/jrfonseca/gprof2dot) for graph output
-
-
-Build
-=====
+# Build
 
 libunwind is bundled as a git submodule, so either clone with
 
-    git clone --recursive https://github.com/jrfonseca/memtrail.git
+```sh
+git clone --recursive https://github.com/jrfonseca/memtrail.git
+```
 
 or fetch it in an existing checkout with
 
-    git submodule update --init
+```sh
+git submodule update --init
+```
 
 and then build with
 
-    make
+```sh
+make
+```
 
 The build uses the bundled libunwind whenever the `libunwind` directory exists.
 To build against the system's libunwind instead (e.g. the `libunwind-dev`
 package, found through `pkg-config`), remove the empty `libunwind` directory
 that a non-recursive clone leaves behind.
 
+# Test
 
-Test
-====
-
-    make test
+```sh
+make test
+```
 
 records and reports the bundled `sample` program, which exercises all the
 intercepted allocation functions, and fails if any of its checks do.  To also
 measure code coverage of the library (written to `coverage.html`, which
 requires [gcovr](https://gcovr.com/)), run
 
-    make COVERAGE=1 test
+```sh
+make COVERAGE=1 test
+```
 
-
-Usage
-=====
+# Usage
 
 Run the application you want to debug as
 
-    memtrail record /path/to/application [args...]
+```sh
+memtrail record /path/to/application [args...]
+```
 
 and it will generate a record `memtrail.data` in the current
 directory.
@@ -99,134 +91,117 @@ has allocated half of the physical memory.
 
 View results with
 
-    memtrail report --show-maximum --output-graphs
+```sh
+memtrail report --show-maximum --output-graphs
+```
 
 It will produce something like
 
-
-    maximum: 8,960B
-      -> 45.71% (4,096B, 2x): calloc
-      | -> 45.71% (4,096B, 2x): test_calloc() [sample.cpp:82]
-      |   -> 45.71% (4,096B, 2x): main [sample.cpp:242]
-      |     -> 45.71% (4,096B, 2x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
-      |       -> 45.71% (4,096B, 2x): call_init [csu/libc-start.c:128]
-      |         -> 45.71% (4,096B, 2x): _start
-      | 
-      -> 31.43% (2,816B, 4x): malloc
-      | -> 11.43% (1,024B, 1x): test_malloc() [sample.cpp:57]
-      | | -> 11.43% (1,024B, 1x): main [sample.cpp:241]
-      | |   -> 11.43% (1,024B, 1x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
-      | |     -> 11.43% (1,024B, 1x): call_init [csu/libc-start.c:128]
-      | |       -> 11.43% (1,024B, 1x): _start
-      | | 
-      | -> 11.43% (1,024B, 1x): test_realloc() [sample.cpp:103]
-      | | -> 11.43% (1,024B, 1x): main [sample.cpp:243]
-      | |   -> 11.43% (1,024B, 1x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
-      | |     -> 11.43% (1,024B, 1x): call_init [csu/libc-start.c:128]
-      | |       -> 11.43% (1,024B, 1x): _start
-      | | 
-      | -> 8.57% (768B, 2x): TestGlobal::TestGlobal() [sample.cpp:212]
-      |   -> 8.57% (768B, 2x): __static_initialization_and_destruction_0(int, int) [sample.cpp:225]
-      |     -> 8.57% (768B, 2x): _GLOBAL__sub_I_leaked [sample.cpp:252]
-      |       -> 8.57% (768B, 2x): call_init [csu/libc-start.c:144]
-      |         -> 8.57% (768B, 2x): _start
-      | 
-      -> 22.86% (2,048B, 1x): realloc
-        -> 22.86% (2,048B, 1x): test_realloc() [sample.cpp:106]
-          -> 22.86% (2,048B, 1x): main [sample.cpp:243]
-            -> 22.86% (2,048B, 1x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
-              -> 22.86% (2,048B, 1x): call_init [csu/libc-start.c:128]
-                -> 22.86% (2,048B, 1x): _start
-    memtrail.maximum.json written
+```text
+maximum: 8,960B
+  -> 45.71% (4,096B, 2x): calloc
+  | -> 45.71% (4,096B, 2x): test_calloc() [sample.cpp:82]
+  |   -> 45.71% (4,096B, 2x): main [sample.cpp:242]
+  |     -> 45.71% (4,096B, 2x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
+  |       -> 45.71% (4,096B, 2x): call_init [csu/libc-start.c:128]
+  |         -> 45.71% (4,096B, 2x): _start
+  |
+  -> 31.43% (2,816B, 4x): malloc
+  | -> 11.43% (1,024B, 1x): test_malloc() [sample.cpp:57]
+  | | -> 11.43% (1,024B, 1x): main [sample.cpp:241]
+  | |   -> 11.43% (1,024B, 1x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
+  | |     -> 11.43% (1,024B, 1x): call_init [csu/libc-start.c:128]
+  | |       -> 11.43% (1,024B, 1x): _start
+  | |
+  | -> 11.43% (1,024B, 1x): test_realloc() [sample.cpp:103]
+  | | -> 11.43% (1,024B, 1x): main [sample.cpp:243]
+  | |   -> 11.43% (1,024B, 1x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
+  | |     -> 11.43% (1,024B, 1x): call_init [csu/libc-start.c:128]
+  | |       -> 11.43% (1,024B, 1x): _start
+  | |
+  | -> 8.57% (768B, 2x): TestGlobal::TestGlobal() [sample.cpp:212]
+  |   -> 8.57% (768B, 2x): __static_initialization_and_destruction_0(int, int) [sample.cpp:225]
+  |     -> 8.57% (768B, 2x): _GLOBAL__sub_I_leaked [sample.cpp:252]
+  |       -> 8.57% (768B, 2x): call_init [csu/libc-start.c:144]
+  |         -> 8.57% (768B, 2x): _start
+  |
+  -> 22.86% (2,048B, 1x): realloc
+    -> 22.86% (2,048B, 1x): test_realloc() [sample.cpp:106]
+      -> 22.86% (2,048B, 1x): main [sample.cpp:243]
+        -> 22.86% (2,048B, 1x): __libc_start_call_main [sysdeps/nptl/libc_start_call_main.h:58]
+          -> 22.86% (2,048B, 1x): call_init [csu/libc-start.c:128]
+            -> 22.86% (2,048B, 1x): _start
+memtrail.maximum.json written
+```
 
 With `--output-graphs` it also writes a JSON profile for each report, from
 which you can then use `gprof2dot.py` to obtain graphs highlighting memory
 leaks or consumption:
 
-    gprof2dot.py -f json memtrail.maximum.json | dot -Tpng -o memtrail.maximum.png
+```sh
+gprof2dot.py -f json memtrail.maximum.json | dot -Tpng -o memtrail.maximum.png
+```
 
 ![Sample](sample.png)
-
 
 It is also possible to trigger memtrail to take snapshots at specific points by
 calling `memtrail_snapshot` from your code:
 
-    #include "memtrail.h"
-    
-    ...
-    
-       memtrail_snapshot();
+```c
+#include "memtrail.h"
 
+...
 
-Links
-=====
+   memtrail_snapshot();
+```
+
+# Links
 
 Memory debugging:
 
-* [Valgrind's Memcheck](https://valgrind.org/docs/manual/mc-manual.html)
-
-* [bcc memleak](https://github.com/iovisor/bcc)
-
-* [Google Sanitizers](https://github.com/google/sanitizers)
-
-* [duma](http://duma.sourceforge.net/)
-
-* [LeakTracer](https://andreasen.org/LeakTracer/)
-
-* [glibc mtrace](https://www.gnu.org/software/libc/manual/html_node/Allocation-Debugging.html)
-
-* [Hans-Boehm garbage collector](https://www.hboehm.info/gc/leak.html)
-
-* [failmalloc](http://www.nongnu.org/failmalloc/)
-
-* [dmalloc](https://dmalloc.com/)
+- [Valgrind's Memcheck](https://valgrind.org/docs/manual/mc-manual.html)
+- [bcc memleak](https://github.com/iovisor/bcc)
+- [Google Sanitizers](https://github.com/google/sanitizers)
+- [duma](http://duma.sourceforge.net/)
+- [LeakTracer](https://andreasen.org/LeakTracer/)
+- [glibc mtrace](https://www.gnu.org/software/libc/manual/html_node/Allocation-Debugging.html)
+- [Hans-Boehm garbage collector](https://www.hboehm.info/gc/leak.html)
+- [failmalloc](http://www.nongnu.org/failmalloc/)
+- [dmalloc](https://dmalloc.com/)
 
 Memory profiling:
 
-* [Valgrind's Massif](https://valgrind.org/docs/manual/ms-manual.html)
-
-* [Memory Frame Graphs](https://www.brendangregg.com/FlameGraphs/memoryflamegraphs.html)
-
-* [Heaptrack](https://github.com/KDE/heaptrack)
-
-* [Google Performance Tools' HEAPPROFILE](https://github.com/gperftools/gperftools)
-
-* [MemProf](http://www.secretlabs.de/projects/memprof/)
+- [Valgrind's Massif](https://valgrind.org/docs/manual/ms-manual.html)
+- [Memory Frame Graphs](https://www.brendangregg.com/FlameGraphs/memoryflamegraphs.html)
+- [Heaptrack](https://github.com/KDE/heaptrack)
+- [Google Performance Tools' HEAPPROFILE](https://github.com/gperftools/gperftools)
+- [MemProf](http://www.secretlabs.de/projects/memprof/)
 
 Further links:
 
-* [cpp links](https://github.com/MattPD/cpplinks/blob/master/performance.tools.md#memory)
+- [cpp links](https://github.com/MattPD/cpplinks/blob/master/performance.tools.md#memory)
 
-
-Comparison with heaptrack
-=========================
+# Comparison with heaptrack
 
 [Heaptrack](https://github.com/KDE/heaptrack) is the closest alternative, and
 for most memory investigations the more capable tool.
 
 memtrail's advantages:
 
-* Snapshots placed in code: call `memtrail_snapshot()` at points of interest
+- Snapshots placed in code: call `memtrail_snapshot()` at points of interest
   and get a report for each snapshot, and the difference between them.
-
-* Small traces for long-running programs whose allocations come and go:
+- Small traces for long-running programs whose allocations come and go:
   allocations freed before the next peak are never written to the trace.
-
-* Few dependencies, and plain text and JSON (gprof2dot) output that is easy to
+- Few dependencies, and plain text and JSON (gprof2dot) output that is easy to
   diff, grep, or check in CI.
-
-* A built-in memory limit, so that a runaway leak doesn't make the system swap.
+- A built-in memory limit, so that a runaway leak doesn't make the system swap.
 
 heaptrack's advantages:
 
-* Can attach to an already running process.
-
-* A GUI with flame graphs, top-down and bottom-up views, and memory
+- Can attach to an already running process.
+- A GUI with flame graphs, top-down and bottom-up views, and memory
   consumption over time.
-
-* Reports temporary allocations and allocation counts, which memtrail
+- Reports temporary allocations and allocation counts, which memtrail
   deliberately doesn't record.
-
-* Lower overhead, and much faster analysis, in most cases.
-
-* More widely used and actively maintained.
+- Lower overhead, and much faster analysis, in most cases.
+- More widely used and actively maintained.
