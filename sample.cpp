@@ -36,6 +36,9 @@
 #include <stdarg.h>
 
 #include <dlfcn.h>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "memtrail.h"
 
@@ -579,6 +582,18 @@ test_subprocess(void)
 {
    const char *ld_preload = getenv("LD_PRELOAD");
    assert(ld_preload == NULL || strstr(ld_preload, "memtrail.so") == NULL);
+
+   // memtrail's pipe to gzip must not be inherited by child processes,
+   // otherwise gzip only sees EOF once they all exit
+   if (dlsym(RTLD_DEFAULT, "memtrail_snapshot")) {
+      for (int fd = STDERR_FILENO + 1; fd < 1024; ++fd) {
+         int flags = fcntl(fd, F_GETFD);
+         struct stat st;
+         if (flags >= 0 && fstat(fd, &st) == 0 && S_ISFIFO(st.st_mode)) {
+            assert(flags & FD_CLOEXEC);
+         }
+      }
+   }
 
    system("env | grep LD_PRELOAD");
 }

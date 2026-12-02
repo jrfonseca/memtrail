@@ -438,7 +438,9 @@ _gzopen(const char *name, int oflag, mode_t mode)
    int out;
    int ret;
 
-   ret = pipe(parentToChild);
+   // Close-on-exec, so that the traced program's children don't inherit the
+   // pipe and keep gzip from seeing EOF.  dup2 clears the flag on gzip's stdin.
+   ret = pipe2(parentToChild, O_CLOEXEC);
    assert(ret == 0);
 
    pid = fork();
@@ -484,7 +486,7 @@ static void
 _open(void) {
    if (fd < 0) {
       mode_t mode = S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH;
-      fd = _gzopen("memtrail.data", O_WRONLY | O_CREAT | O_TRUNC, mode);
+      fd = _gzopen("memtrail.data", O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, mode);
 
       if (fd < 0) {
          fprintf(stderr, "memtrail: error: could not open memtrail.data\n");
