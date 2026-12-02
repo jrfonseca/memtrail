@@ -25,6 +25,7 @@
 
 
 #include <assert.h>
+#include <limits.h>
 #include <errno.h>
 #include <stdint.h>
 #include <malloc.h>
@@ -578,6 +579,27 @@ test_dlclose(void)
 
 
 static void
+test_long_module_name(void)
+{
+   // A module name near PATH_MAX makes the record introducing it larger
+   // than PIPE_BUF.
+   char path[PATH_MAX];
+   const char *name = "libplugin_a.so";
+   size_t padding = (sizeof path - strlen(name) - 1) / 2;
+   for (size_t i = 0; i < padding; ++i) {
+      memcpy(path + 2 * i, "./", 2);
+   }
+   strcpy(path + 2 * padding, name);
+
+   void *a = dlopen(path, RTLD_NOW);
+   assert(a);
+   plugin_call(a, "plugin_a_leak");
+   leaked += 4096;
+   dlclose(a);
+}
+
+
+static void
 test_subprocess(void)
 {
    const char *ld_preload = getenv("LD_PRELOAD");
@@ -664,6 +686,7 @@ main(int argc, char *argv[])
    test_strndup();
    test_vasprintf();
    test_dlclose();
+   test_long_module_name();
    test_subprocess();
    test_snapshot();
 

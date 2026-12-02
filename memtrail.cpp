@@ -325,10 +325,19 @@ public:
          return;
       }
 
-      if (nbytes) {
-         assert(_written + nbytes <= PIPE_BUF);
-         memcpy(_buf + _written, buf, nbytes);
-         _written += nbytes;
+      // A record is normally small enough to be written at once, but module
+      // names can make it larger than the buffer.  That's fine to split, as
+      // records are only written while holding the mutex.
+      const char *src = (const char *)buf;
+      while (nbytes) {
+         if (_written == sizeof _buf) {
+            flush();
+         }
+         size_t n = std::min(nbytes, sizeof _buf - _written);
+         memcpy(_buf + _written, src, n);
+         _written += n;
+         src += n;
+         nbytes -= n;
       }
    }
 
