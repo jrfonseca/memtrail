@@ -1,5 +1,11 @@
 # memtrail
 
+> [!IMPORTANT]
+> This project is no longer maintained, and the repository is archived.  For
+> memory profiling and leak detection on Linux, consider
+> [heaptrack](https://github.com/KDE/heaptrack) instead, which is more capable
+> for most uses: see the [comparison below](#comparison-with-heaptrack).
+
 ## About
 
 **memtrail** is a `LD_PRELOAD` based memory profiler and leak detector for Linux.
