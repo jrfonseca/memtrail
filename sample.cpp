@@ -36,6 +36,7 @@
 
 #include <stdarg.h>
 
+#include <dirent.h>
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -667,6 +668,34 @@ test_fork(void)
 }
 
 
+// Whether our parent process has the same file open, i.e., we inherited it,
+// as happens with pipes leaked to us by make or a CI runner.
+static bool
+open_in_parent(const struct stat *st)
+{
+   char dirname[64];
+   snprintf(dirname, sizeof dirname, "/proc/%d/fd", (int)getppid());
+   DIR *dir = opendir(dirname);
+   if (!dir) {
+      return false;
+   }
+   bool found = false;
+   while (struct dirent *entry = readdir(dir)) {
+      char path[PATH_MAX];
+      struct stat parent_st;
+      snprintf(path, sizeof path, "%s/%s", dirname, entry->d_name);
+      if (stat(path, &parent_st) == 0 &&
+          parent_st.st_dev == st->st_dev &&
+          parent_st.st_ino == st->st_ino) {
+         found = true;
+         break;
+      }
+   }
+   closedir(dir);
+   return found;
+}
+
+
 static void
 test_subprocess(void)
 {
@@ -674,12 +703,14 @@ test_subprocess(void)
    assert(ld_preload == NULL || strstr(ld_preload, "memtrail.so") == NULL);
 
    // memtrail's pipe to gzip must not be inherited by child processes,
-   // otherwise gzip only sees EOF once they all exit
+   // otherwise gzip only sees EOF once they all exit.  Pipes we inherited
+   // ourselves are none of memtrail's business.
    if (dlsym(RTLD_DEFAULT, "memtrail_snapshot")) {
       for (int fd = STDERR_FILENO + 1; fd < 1024; ++fd) {
          int flags = fcntl(fd, F_GETFD);
          struct stat st;
-         if (flags >= 0 && fstat(fd, &st) == 0 && S_ISFIFO(st.st_mode)) {
+         if (flags >= 0 && fstat(fd, &st) == 0 && S_ISFIFO(st.st_mode) &&
+             !open_in_parent(&st)) {
             assert(flags & FD_CLOEXEC);
          }
       }
