@@ -109,6 +109,13 @@ class ParserTest(unittest.TestCase):
     def test_truncated(self):
         self.assertIn('truncated', self.parse(self.TRACE[:-5]))
 
+    def test_pointer_size(self):
+        # e.g. a trace recorded from a 32-bit program, read on a 64-bit host
+        data = struct.pack('B', struct.calcsize('P') // 2) + self.TRACE[1:]
+        with self.assertRaises(SystemExit) as cm:
+            self.parse(data)
+        self.assertIn('pointer size', str(cm.exception.code))
+
     def test_progress(self):
         # gzip records the uncompressed size of the last member only (and
         # modulo 4 GiB), so it can't be used to measure progress.

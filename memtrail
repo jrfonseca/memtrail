@@ -176,8 +176,6 @@ class Module:
             return NO_FUNCTION, NO_LINE
 
         self.addr2line.stdin.write(b'0x%x\n' % _addr)
-        if False:
-            sys.stderr.write('%s 0x%x\n' % (self.path, _addr))
         self.addr2line.stdin.flush()
         function = self.addr2line.stdout.readline().decode().strip()
         line = self.addr2line.stdout.readline().decode().strip()
@@ -455,10 +453,6 @@ class Heap:
             if size == 0:
                 continue
             if size < 0:
-                if False:
-                    sys.stderr.write('warning: ignoring %s bytes\n' % (size,))
-                    for functionIndex in callchain:
-                        sys.stderr.write('\t%s\n' % functions[functionIndex]['name'])
                 continue
 
             event = {
@@ -474,12 +468,9 @@ class Heap:
             'events': events,
         }
 
-        stream = open(filename, 'wt')
-        if True:
+        with open(filename, 'wt') as stream:
             json.dump(profile, stream, indent=2, sort_keys=True)
-        else:
-            json.dump(profile, stream)
-        stream.write('\n')
+            stream.write('\n')
 
         sys.stdout.write('%s written\n' % filename)
 
@@ -581,11 +572,15 @@ class Parser:
         self.symbolTable = SymbolTable()
 
     def parse(self):
-        # TODO
-        addrsize = self.read_byte()
-
         event_pos = self.log_pos
         try:
+            # Pointers are read in the host's size, so it must match the
+            # recorded program's.
+            addrsize, = self.read_byte()
+            if addrsize != struct.calcsize('P'):
+                sys.exit("memtrail: error: %s was recorded with a pointer size of %u bytes, but this host's is %u bytes" % (
+                    self.log_name, addrsize, struct.calcsize('P')))
+
             while True:
                 event_pos = self.log_pos
                 self.parse_event()
