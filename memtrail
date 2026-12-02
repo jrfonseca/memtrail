@@ -287,7 +287,7 @@ class Allocation(object):
         self.frames = frames
 
     def __str__(self):
-        return '0x%X+%%u' % (self.address, self.size)
+        return '0x%X+%u' % (self.address, self.size)
 
 
 default_threshold = 0.01

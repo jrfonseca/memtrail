@@ -51,6 +51,12 @@ class TreeNodeTest(unittest.TestCase):
             '-> 3.00% (30B, 3x) in 3 places, all below the 5.00% threshold')
 
 
+class AllocationTest(unittest.TestCase):
+
+    def test_str(self):
+        self.assertEqual(str(memtrail.Allocation(0x1000, 16, ())), '0x1000+16')
+
+
 class FilterTest(unittest.TestCase):
 
     def setUp(self):
