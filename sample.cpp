@@ -113,6 +113,14 @@ test_calloc(void)
    p = calloc(1, 0);
    assert(p);
    free(p);
+
+   // integer overflow
+   errno = 0;
+   p = calloc(large, large);
+   assert(!p);
+   assert(errno == ENOMEM);
+   p = calloc(huge, 2);
+   assert(!p);
 }
 
 

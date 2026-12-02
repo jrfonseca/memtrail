@@ -775,11 +775,16 @@ PUBLIC void *
 calloc(size_t nmemb, size_t size)
 {
    void *ptr;
+   size_t total;
+   if (__builtin_mul_overflow(nmemb, size, &total)) {
+      errno = ENOMEM;
+      return NULL;
+   }
    unw_context_t uc;
    unw_getcontext(&uc);
-   ptr = _malloc(nmemb * size, &uc);
+   ptr = _malloc(total, &uc);
    if (ptr) {
-      memset(ptr, 0, nmemb * size);
+      memset(ptr, 0, total);
    }
    return ptr;
 }
