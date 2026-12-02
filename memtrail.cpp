@@ -895,18 +895,21 @@ strndup(const char *s, size_t n)
 static int
 _vasprintf(char **strp, const char *fmt, va_list ap, unw_context_t *uc)
 {
-   size_t size;
+   int len;
 
    {
       va_list ap_copy;
       va_copy(ap_copy, ap);
-
-      char junk;
-      size = vsnprintf(&junk, 1, fmt, ap_copy);
-      assert(size >= 0);
-
+      len = vsnprintf(NULL, 0, fmt, ap_copy);
       va_end(ap_copy);
    }
+
+   if (len < 0) {
+      return -1;
+   }
+
+   // Make room for the terminating NUL, which vsnprintf does not count.
+   size_t size = (size_t)len + 1;
 
    *strp = (char *)_malloc(size, uc);
    if (!*strp) {

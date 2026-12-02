@@ -336,7 +336,14 @@ test_string(void)
    p = NULL;
    n = asprintf(&p, "%u", 12345);
    assert(n == 5);
+   assert(strcmp(p, "12345") == 0);
+   free(p);
 
+   // empty string must still be NUL terminated
+   p = NULL;
+   n = asprintf(&p, "%s", "");
+   assert(n == 0);
+   assert(p && p[0] == 0);
    free(p);
 }
 
@@ -378,13 +385,14 @@ test_vasprintf(void)
    int n;
 
    n = do_vasprintf(&p, "%s", "hello");
-   assert(n >= 0);
+   assert(n == 5);
+   assert(strcmp(p, "hello") == 0);
    free(p);
 
    // leak some
    p = NULL;
    do_vasprintf(&p, "%s", "x");
-   leaked += 1;
+   leaked += 2;   // len(1) + NUL(1)
 }
 
 
