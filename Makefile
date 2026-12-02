@@ -55,12 +55,19 @@ libplugin_a.so libplugin_b.so: libplugin_%.so: plugin.c
 readlink_fail.so: readlink_fail.c
 	$(CC) -O2 -Wall -shared -fPIC -o $@ $< -ldl
 
-test: libmemtrail.so sample gprof2dot.py readlink_fail.so
+exit_alloc.so: exit_alloc.c
+	$(CC) -O0 -g2 -Wall -shared -fPIC -o $@ $<
+
+test: libmemtrail.so sample gprof2dot.py readlink_fail.so exit_alloc.so
 	$(CXX) $(CXXFLAGS) -DNDEBUG -fsyntax-only memtrail.cpp $$(pkg-config --cflags libunwind)
 	# check the main program is still symbolized when /proc/self/exe is unreadable
 	$(RM) memtrail.data
 	LD_PRELOAD="$(abspath libmemtrail.so) $(abspath readlink_fail.so)" ./sample > /dev/null
 	$(PYTHON) memtrail dump | grep -cw test_malloc
+	# check allocations made after memtrail's destructor are still recorded
+	$(RM) memtrail.data
+	LD_PRELOAD="$(abspath libmemtrail.so) $(abspath exit_alloc.so)" ./sample > /dev/null
+	$(PYTHON) memtrail report --show-leaks | grep -cw exit_leak
 	$(RM) memtrail.data $(wildcard memtrail.*.json) $(wildcard memtrail.*.dot)
 ifeq ($(COVERAGE),1)
 	$(RM) *.gcda
@@ -91,7 +98,7 @@ profile: benchmark gprof2dot.py
 	./gprof2dot.py -f pstats memtrail.pstats > memtrail.dot
 
 clean:
-	$(RM) libmemtrail.so readlink_fail.so libplugin_a.so libplugin_b.so gprof2dot.py sample benchmark
+	$(RM) libmemtrail.so readlink_fail.so exit_alloc.so libplugin_a.so libplugin_b.so gprof2dot.py sample benchmark
 
 
 .PHONY: all test test-debug bench profile clean

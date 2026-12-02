@@ -283,6 +283,10 @@ hdr_list = { &hdr_list, &hdr_list };
 
 static int fd = -1;
 
+// Set once on_exit has run.  From then on there is no later flush, so
+// updates are written out immediately.
+static bool exiting = false;
+
 
 
 struct Module {
@@ -639,6 +643,10 @@ _update(struct header_t *hdr,
          if (total_size >= max_size) {
             max_size = total_size;
          }
+      }
+
+      if (exiting) {
+         _flush();
       }
    } else {
       fprintf(stderr, "memtrail: warning: recursion\n");
@@ -1279,6 +1287,7 @@ on_exit(void)
 {
    pthread_mutex_lock(&mutex);
    _flush();
+   exiting = true;
    size_t current_max_size = max_size;
    size_t current_total_size = total_size;
    pthread_mutex_unlock(&mutex);
