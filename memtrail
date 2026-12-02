@@ -550,14 +550,14 @@ class Filter(BaseFilter):
                     mo = self.exclude_function_re.search(function)
                     if mo:
                         return False
-            if self.include_module_re is not None or self.exclude_module_re is not None:
-                module = symbol.module
+            modulePath = symbol.modulePath
+            if modulePath is not None:
                 if self.include_module_re is not None:
-                    mo = self.include_module_re.search(module.path)
+                    mo = self.include_module_re.search(modulePath)
                     if mo:
                         return True
                 if self.exclude_module_re is not None:
-                    mo = self.exclude_module_re.search(module.path)
+                    mo = self.exclude_module_re.search(modulePath)
                     if mo:
                         return False
         return self.default

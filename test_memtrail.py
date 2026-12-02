@@ -45,6 +45,33 @@ class TreeNodeTest(unittest.TestCase):
             '-> 3.00% (30B, 3x) in 3 places, all below the 5.00% threshold')
 
 
+class FilterTest(unittest.TestCase):
+
+    def setUp(self):
+        self.symbolTable = memtrail.SymbolTable()
+        frames = []
+        for addr, moduleNo, modulePath in [
+            (0x3000, 0, None),  # unknown module
+            (0x1000, 1, '/usr/lib/libfoo.so'),
+            (0x2000, 2, '/usr/bin/app'),
+        ]:
+            key = addr, moduleNo
+            self.symbolTable.addSymbol(key, addr, modulePath, addr & 0xff)
+            frames.append(key)
+        self.alloc = memtrail.Allocation(0x10000, 16, tuple(frames))
+
+    def accepts(self, **kwargs):
+        return memtrail.Filter(**kwargs)(self.alloc, self.symbolTable)
+
+    def test_include_module(self):
+        self.assertTrue(self.accepts(include_modules=['libfoo']))
+        self.assertFalse(self.accepts(include_modules=['libbar']))
+
+    def test_exclude_module(self):
+        self.assertFalse(self.accepts(exclude_modules=['libfoo']))
+        self.assertTrue(self.accepts(exclude_modules=['libbar']))
+
+
 if __name__ == '__main__':
     unittest.main()
 
