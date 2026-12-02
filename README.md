@@ -15,7 +15,7 @@ instrumentation, hence this project.
 Features
 --------
 
-* Very little runtime overhead
+* Low runtime overhead
 
 * Will immediately output maximum memory allocated and total leaked memory at
   the end of program execution.
@@ -194,3 +194,37 @@ Memory profiling:
 Further links:
 
 * [cpp links](https://github.com/MattPD/cpplinks/blob/master/performance.tools.md#memory)
+
+
+Comparison with heaptrack
+=========================
+
+[Heaptrack](https://github.com/KDE/heaptrack) is the closest alternative, and
+for most memory investigations the more capable tool.
+
+memtrail's advantages:
+
+* Snapshots placed in code: call `memtrail_snapshot()` at points of interest
+  and get a report for each snapshot, and the difference between them.
+
+* Small traces for long-running programs whose allocations come and go:
+  allocations freed before the next peak are never written to the trace.
+
+* Few dependencies, and plain text and JSON (gprof2dot) output that is easy to
+  diff, grep, or check in CI.
+
+* A built-in memory limit, so that a runaway leak doesn't make the system swap.
+
+heaptrack's advantages:
+
+* Can attach to an already running process.
+
+* A GUI with flame graphs, top-down and bottom-up views, and memory
+  consumption over time.
+
+* Reports temporary allocations and allocation counts, which memtrail
+  deliberately doesn't record.
+
+* Lower overhead, and much faster analysis, in most cases.
+
+* More widely used and actively maintained.
