@@ -536,6 +536,44 @@ test_vasprintf(void)
 }
 
 
+typedef void *(*plugin_function)(void);
+
+static void
+plugin_call(void *handle, const char *name)
+{
+   plugin_function function = (plugin_function)dlsym(handle, name);
+   assert(function);
+   function();
+}
+
+
+static void
+test_dlclose(void)
+{
+   // leak from plugin a, then unload it
+   void *a = dlopen("./libplugin_a.so", RTLD_NOW);
+   assert(a);
+   plugin_call(a, "plugin_a_leak");
+   leaked += 4096;
+   dlclose(a);
+
+   // plugin b, with the same layout, is likely loaded where plugin a was
+   void *b = dlopen("./libplugin_b.so", RTLD_NOW);
+   assert(b);
+   plugin_call(b, "plugin_b_leak");
+   leaked += 4096;
+
+   // with plugin b in its place, plugin a is likely reloaded elsewhere
+   a = dlopen("./libplugin_a.so", RTLD_NOW);
+   assert(a);
+   plugin_call(a, "plugin_a_leak_again");
+   leaked += 4096;
+
+   dlclose(a);
+   dlclose(b);
+}
+
+
 static void
 test_subprocess(void)
 {
@@ -610,6 +648,7 @@ main(int argc, char *argv[])
    test_string();
    test_strndup();
    test_vasprintf();
+   test_dlclose();
    test_subprocess();
    test_snapshot();
 

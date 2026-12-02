@@ -286,7 +286,8 @@ static int fd = -1;
 
 
 struct Module {
-   const char *dli_fname;
+   // Our own copy, as the loader frees its copy when the library is unloaded.
+   char       *dli_fname;
    void       *dli_fbase;
 };
 
@@ -365,18 +366,26 @@ _lookup(PipeBuf &buf, void *addr) {
    if (sym->addr != addr) {
       Dl_info info;
       if (_dladdr(addr, &info)) {
+         // A library reloaded at a different base is a different module, as
+         // its offsets are relative to the new base.
          Module *module = NULL;
          for (unsigned i = 0; i < numModules; ++i) {
-            if (strcmp(modules[i].dli_fname, info.dli_fname) == 0) {
+            if (modules[i].dli_fbase == info.dli_fbase &&
+                strcmp(modules[i].dli_fname, info.dli_fname) == 0) {
                module = &modules[i];
                break;
             }
          }
          if (!module && numModules < ARRAY_SIZE(modules)) {
-            module = &modules[numModules++];
-            module->dli_fname = info.dli_fname;
-            module->dli_fbase = info.dli_fbase;
-            newModule = true;
+            size_t len = strlen(info.dli_fname);
+            char *fname = (char *)__libc_malloc(len + 1);
+            if (fname) {
+               memcpy(fname, info.dli_fname, len + 1);
+               module = &modules[numModules++];
+               module->dli_fname = fname;
+               module->dli_fbase = info.dli_fbase;
+               newModule = true;
+            }
          }
          sym->module = module;
       } else {
@@ -1134,6 +1143,39 @@ operator delete (void *ptr, std::align_val_t al, const std::nothrow_t&) noexcept
 PUBLIC void
 operator delete[] (void *ptr, std::align_val_t al, const std::nothrow_t&) noexcept {
    _free(ptr);
+}
+
+
+/*
+ * Dynamic loading.
+ */
+
+extern "C"
+PUBLIC int
+dlclose(void *handle)
+{
+   static int (*real_dlclose)(void *) = nullptr;
+   if (!real_dlclose) {
+      real_dlclose = (int (*)(void *))dlsym(RTLD_NEXT, "dlclose");
+      assert(real_dlclose);
+   }
+
+   // Pending allocations are only resolved when written out, so write them
+   // while the library's code is still mapped.
+   pthread_mutex_lock(&mutex);
+   _flush();
+   pthread_mutex_unlock(&mutex);
+
+   // Don't hold our mutex while dlclose holds the loader lock, as the
+   // library destructors may allocate.
+   int ret = real_dlclose(handle);
+
+   // The library's address range may now be reused by another one.
+   pthread_mutex_lock(&mutex);
+   memset(symbols, 0, sizeof symbols);
+   pthread_mutex_unlock(&mutex);
+
+   return ret;
 }
 
 

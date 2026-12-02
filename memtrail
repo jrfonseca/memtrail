@@ -260,17 +260,17 @@ class SymbolTable:
     def __init__(self):
         self.symbols = {}
 
-    def addSymbol(self, address, modulePath, offset):
+    def addSymbol(self, key, address, modulePath, offset):
         try:
-            symbol = self.symbols[address]
+            symbol = self.symbols[key]
         except KeyError:
-            self.symbols[address] = Symbol(address, modulePath, offset)
+            self.symbols[key] = Symbol(address, modulePath, offset)
         else:
             assert modulePath == symbol.modulePath
             assert offset == symbol.offset
 
-    def getSymbol(self, address):
-        return self.symbols[address]
+    def getSymbol(self, key):
+        return self.symbols[key]
 
 
 class Allocation(object):
@@ -635,8 +635,11 @@ class Parser:
                 modulePath = self.read(length).decode()
                 self.modulePaths[moduleNo] = modulePath
 
-            self.symbolTable.addSymbol(addr, modulePath, offset)
-            frames.append(addr)
+            # The same address may belong to different libraries over time, as
+            # they are unloaded and others loaded in their place.
+            key = addr, moduleNo
+            self.symbolTable.addSymbol(key, addr, modulePath, offset)
+            frames.append(key)
 
         assert frames
         return tuple(frames)

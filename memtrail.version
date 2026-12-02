@@ -6,6 +6,7 @@
       asprintf;
       calloc;
       cfree;
+      dlclose;
       free;
       malloc;
       malloc_usable_size;

@@ -47,7 +47,10 @@ gprof2dot.py:
 	wget --quiet --timestamping https://raw.githubusercontent.com/jrfonseca/gprof2dot/main/gprof2dot.py
 	chmod +x gprof2dot.py
 
-sample: sample.cpp memtrail.h
+sample: sample.cpp memtrail.h libplugin_a.so libplugin_b.so
+
+libplugin_a.so libplugin_b.so: libplugin_%.so: plugin.c
+	$(CC) -O0 -g2 -Wall -shared -fPIC -DPREFIX=plugin_$*_ -o $@ $<
 
 readlink_fail.so: readlink_fail.c
 	$(CC) -O2 -Wall -shared -fPIC -o $@ $< -ldl
@@ -68,6 +71,9 @@ ifeq ($(COVERAGE),1)
 endif
 	$(PYTHON) memtrail dump
 	$(PYTHON) memtrail report --show-snapshots --show-snapshot-deltas --show-cumulative-snapshot-delta --show-maximum --show-leaks --output-graphs
+	# check leaks from unloaded libraries are attributed to the right functions
+	$(PYTHON) memtrail report --show-leaks > memtrail.leaked.out
+	$(foreach FUNCTION, plugin_a_leak plugin_b_leak plugin_a_leak_again, grep -qw $(FUNCTION) memtrail.leaked.out &&) true
 	$(foreach LABEL, snapshot-0 snapshot-1 snapshot-1-delta maximum leaked, ./gprof2dot.py -f json memtrail.$(LABEL).json > memtrail.$(LABEL).dot ;)
 
 test-debug: libmemtrail.so sample
@@ -85,7 +91,7 @@ profile: benchmark gprof2dot.py
 	./gprof2dot.py -f pstats memtrail.pstats > memtrail.dot
 
 clean:
-	$(RM) libmemtrail.so readlink_fail.so gprof2dot.py sample benchmark
+	$(RM) libmemtrail.so readlink_fail.so libplugin_a.so libplugin_b.so gprof2dot.py sample benchmark
 
 
 .PHONY: all test test-debug bench profile clean
