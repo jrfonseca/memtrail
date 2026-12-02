@@ -95,7 +95,7 @@ _assert_fail(const char *expr,
 #ifndef NDEBUG
 #define assert(expr) ((expr) ? (void)0 : _assert_fail(#expr, __FILE__, __LINE__, __FUNCTION__))
 #else
-#define assert(expr) while (0) { (void)(expr) }
+#define assert(expr) while (0) { (void)(expr); }
 #endif
 
 

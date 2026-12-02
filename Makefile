@@ -50,6 +50,7 @@ gprof2dot.py:
 sample: sample.cpp memtrail.h
 
 test: libmemtrail.so sample gprof2dot.py
+	$(CXX) $(CXXFLAGS) -DNDEBUG -fsyntax-only memtrail.cpp $$(pkg-config --cflags libunwind)
 	$(RM) memtrail.data $(wildcard memtrail.*.json) $(wildcard memtrail.*.dot)
 ifeq ($(COVERAGE),1)
 	$(RM) *.gcda
