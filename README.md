@@ -161,7 +161,7 @@ Links
 
 Memory debugging:
 
-* [Valgrind's Memcheck](http://valgrind.org/docs/manual/mc-manual.html)
+* [Valgrind's Memcheck](https://valgrind.org/docs/manual/mc-manual.html)
 
 * [bcc memleak](https://github.com/iovisor/bcc)
 
@@ -169,21 +169,19 @@ Memory debugging:
 
 * [duma](http://duma.sourceforge.net/)
 
-* [LeakTracer](http://www.andreasen.org/LeakTracer/)
+* [LeakTracer](https://andreasen.org/LeakTracer/)
 
-* [glibc mtrace](http://www.gnu.org/s/hello/manual/libc/Allocation-Debugging.html)
+* [glibc mtrace](https://www.gnu.org/software/libc/manual/html_node/Allocation-Debugging.html)
 
-* [Hans-Boehm garbage collector](http://www.hpl.hp.com/personal/Hans_Boehm/gc/leak.html)
-
-* [Leaky](http://mxr.mozilla.org/mozilla/source/tools/leaky/leaky.html)
+* [Hans-Boehm garbage collector](https://www.hboehm.info/gc/leak.html)
 
 * [failmalloc](http://www.nongnu.org/failmalloc/)
 
-* [dmalloc](http://dmalloc.com/)
+* [dmalloc](https://dmalloc.com/)
 
 Memory profiling:
 
-* [Valgrind's Massif](http://valgrind.org/docs/manual/ms-manual.html)
+* [Valgrind's Massif](https://valgrind.org/docs/manual/ms-manual.html)
 
 * [Memory Frame Graphs](https://www.brendangregg.com/FlameGraphs/memoryflamegraphs.html)
 
