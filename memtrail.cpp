@@ -347,13 +347,26 @@ public:
          return;
       }
 
-      if (_written) {
-         ssize_t ret;
-         ret = ::write(_fd, _buf, _written);
-         assert(ret >= 0);
-         assert((size_t)ret == _written);
-         _written = 0;
+      // Retry when interrupted by a signal, or when only part was written
+      // (pipe writes larger than PIPE_BUF may be split), preserving errno
+      // as we're called from within allocation functions.
+      int saved_errno = errno;
+      const char *src = _buf;
+      size_t remaining = _written;
+      while (remaining) {
+         ssize_t ret = ::write(_fd, src, remaining);
+         if (ret < 0) {
+            if (errno == EINTR) {
+               continue;
+            }
+            assert(ret >= 0);
+            break;
+         }
+         src += ret;
+         remaining -= ret;
       }
+      _written = 0;
+      errno = saved_errno;
    }
 
 
