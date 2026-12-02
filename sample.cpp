@@ -92,6 +92,20 @@ test_malloc(void)
 
 
 static void
+test_malloc_usable_size(void)
+{
+   char *p = (char *)malloc(100);
+   size_t usable = malloc_usable_size(p);
+   assert(usable >= 100);
+   // all usable bytes must really be usable
+   memset(p, 0xa5, usable);
+   free(p);
+
+   assert(malloc_usable_size(NULL) == 0);
+}
+
+
+static void
 test_calloc(void)
 {
    void *p;
@@ -580,6 +594,7 @@ main(int argc, char *argv[])
 {
    test_dlsym();
    test_malloc();
+   test_malloc_usable_size();
    test_calloc();
    test_realloc();
    test_reallocarray();

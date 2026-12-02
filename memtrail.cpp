@@ -825,6 +825,23 @@ cfree(void *ptr)
 }
 
 
+/**
+ * glibc's malloc_usable_size would misread our header as its own chunk
+ * header, so report the requested size instead.
+ */
+extern "C"
+PUBLIC size_t
+malloc_usable_size(void *ptr)
+{
+   if (!ptr) {
+      return 0;
+   }
+
+   struct header_t *hdr = (struct header_t *)ptr - 1;
+   return hdr->size;
+}
+
+
 extern "C"
 PUBLIC void *
 realloc(void *ptr, size_t size)

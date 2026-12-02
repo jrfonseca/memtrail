@@ -8,6 +8,7 @@
       cfree;
       free;
       malloc;
+      malloc_usable_size;
       memalign;
       memtrail_snapshot;
       posix_memalign;
