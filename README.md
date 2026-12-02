@@ -1,4 +1,6 @@
-# About
+# memtrail
+
+## About
 
 **memtrail** is a `LD_PRELOAD` based memory profiler and leak detector for Linux.
 
@@ -11,7 +13,7 @@ instrumentation, hence this project.
 
 [![build](https://github.com/jrfonseca/memtrail/actions/workflows/build.yml/badge.svg)](https://github.com/jrfonseca/memtrail/actions/workflows/build.yml)
 
-## Features
+### Features
 
 - Low runtime overhead
 - Will immediately output maximum memory allocated and total leaked memory at
@@ -19,7 +21,7 @@ instrumentation, hence this project.
 - Text trees show callstacks for memory consumption or leaks
 - Can produce graphs showing flow of memory consumption or leaks
 
-# Requirements
+## Requirements
 
 - Linux
 - A C/C++ compiler (GCC or Clang)
@@ -31,7 +33,7 @@ instrumentation, hence this project.
   which requires autoconf, automake and libtool to build)
 - [gprof2dot](https://github.com/jrfonseca/gprof2dot) for graph output
 
-# Build
+## Build
 
 libunwind is bundled as a git submodule, so either clone with
 
@@ -56,7 +58,7 @@ To build against the system's libunwind instead (e.g. the `libunwind-dev`
 package, found through `pkg-config`), remove the empty `libunwind` directory
 that a non-recursive clone leaves behind.
 
-# Test
+## Test
 
 ```sh
 make test
@@ -71,7 +73,7 @@ requires [gcovr](https://gcovr.com/)), run
 make COVERAGE=1 test
 ```
 
-# Usage
+## Usage
 
 Run the application you want to debug as
 
@@ -155,7 +157,7 @@ calling `memtrail_snapshot` from your code:
    memtrail_snapshot();
 ```
 
-# Links
+## Links
 
 Memory debugging:
 
@@ -181,7 +183,7 @@ Further links:
 
 - [cpp links](https://github.com/MattPD/cpplinks/blob/master/performance.tools.md#memory)
 
-# Comparison with heaptrack
+## Comparison with heaptrack
 
 [Heaptrack](https://github.com/KDE/heaptrack) is the closest alternative, and
 for most memory investigations the more capable tool.
