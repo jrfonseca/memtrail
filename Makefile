@@ -70,6 +70,7 @@ define check_maximum
 endef
 
 test: libmemtrail.so sample peak_at_end gprof2dot.py readlink_fail.so exit_alloc.so
+	$(PYTHON) -m unittest test_memtrail
 	$(CXX) $(CXXFLAGS) -DNDEBUG -fsyntax-only memtrail.cpp $$(pkg-config --cflags libunwind)
 	# check every symbol the version script exports is defined (_init and
 	# _fini are reached through the dynamic section rather than exported)

@@ -321,7 +321,9 @@ class TreeNode:
                 pruned_count = child.count
                 pruned_cost = child.cost
                 for child in it:
-                    absolute_cost = child.cost
+                    nr_pruned += 1
+                    pruned_count += child.count
+                    pruned_cost += child.cost
                 relative_cost = float(pruned_cost) / float(total_cost)
                 stream.write('%s-> %.2f%% (%s, %ux) in %u places, all below the %.2f%% threshold\n' % (indent, 100.0 * relative_cost, format_size(pruned_cost), pruned_count, nr_pruned, 100.0 * threshold))
                 break
