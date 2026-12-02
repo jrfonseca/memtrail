@@ -822,7 +822,17 @@ pvalloc(size_t size)
    unw_context_t uc;
    unw_getcontext(&uc);
    size_t pagesize = sysconf(_SC_PAGESIZE);
-   return _memalign(pagesize, (size + pagesize - 1) & ~(pagesize - 1), &uc);
+   // Round up to whole pages, allocating one page for zero, like glibc.
+   size_t rounded;
+   if (__builtin_add_overflow(size, pagesize - 1, &rounded)) {
+      errno = ENOMEM;
+      return NULL;
+   }
+   rounded &= ~(pagesize - 1);
+   if (rounded == 0) {
+      rounded = pagesize;
+   }
+   return _memalign(pagesize, rounded, &uc);
 }
 
 extern "C"

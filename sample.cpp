@@ -335,6 +335,19 @@ test_valloc(void)
    void *q = pvalloc(1);
    assert(((size_t)q & 4095) == 0);
    free(q);
+
+   // pvalloc allocates whole pages, one for zero
+   size_t pagesize = sysconf(_SC_PAGESIZE);
+   q = pvalloc(0);
+   assert(q);
+   assert(malloc_usable_size(q) >= pagesize);
+   free(q);
+
+   // rounding up to a page must not overflow
+   errno = 0;
+   q = pvalloc(huge);
+   assert(!q);
+   assert(errno == ENOMEM);
 }
 
 
