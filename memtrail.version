@@ -21,8 +21,10 @@
       valloc;
       vasprintf;
       _ZdaPv;
+      _ZdaPvm;
       _ZdaPvRKSt9nothrow_t;
       _ZdlPv;
+      _ZdlPvm;
       _ZdlPvRKSt9nothrow_t;
       _Znam;
       _ZnamRKSt9nothrow_t;

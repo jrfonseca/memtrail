@@ -1108,6 +1108,22 @@ operator delete[] (void *ptr) noexcept {
 }
 
 
+// Sized deallocation (C++14), used by default by C++14 and later compilers.
+// libstdc++'s versions forward to the unsized ones, but only when those
+// calls are interposable.
+
+PUBLIC void
+operator delete (void *ptr, size_t size) noexcept {
+   _free(ptr);
+}
+
+
+PUBLIC void
+operator delete[] (void *ptr, size_t size) noexcept {
+   _free(ptr);
+}
+
+
 PUBLIC void *
 operator new(size_t size, const std::nothrow_t&) noexcept {
    unw_context_t uc;
@@ -1160,6 +1176,18 @@ operator delete (void *ptr, std::align_val_t al) noexcept {
 
 PUBLIC void
 operator delete[] (void *ptr, std::align_val_t al) noexcept {
+   _free(ptr);
+}
+
+
+PUBLIC void
+operator delete (void *ptr, size_t size, std::align_val_t al) noexcept {
+   _free(ptr);
+}
+
+
+PUBLIC void
+operator delete[] (void *ptr, size_t size, std::align_val_t al) noexcept {
    _free(ptr);
 }
 

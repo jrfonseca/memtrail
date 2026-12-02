@@ -369,6 +369,12 @@ test_cxx(void)
    // free some
    delete p;
    delete [] q;
+
+   // sized delete
+   p = new char[16];
+   operator delete[](p, 16);
+   p = new char;
+   operator delete(p, 1);
 }
 
 
@@ -460,6 +466,12 @@ test_cxx_17(void)
    // free some
    delete p;
    delete [] q;
+
+   // sized aligned delete
+   p = new Aligned;
+   operator delete(p, sizeof *p, std::align_val_t{alignof(Aligned)});
+   q = new Aligned[4];
+   operator delete[](q, 4 * sizeof *q, std::align_val_t{alignof(Aligned)});
 }
 
 

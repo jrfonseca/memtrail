@@ -60,6 +60,11 @@ exit_alloc.so: exit_alloc.c
 
 test: libmemtrail.so sample gprof2dot.py readlink_fail.so exit_alloc.so
 	$(CXX) $(CXXFLAGS) -DNDEBUG -fsyntax-only memtrail.cpp $$(pkg-config --cflags libunwind)
+	# check every symbol the version script exports is defined (_init and
+	# _fini are reached through the dynamic section rather than exported)
+	for SYMBOL in $$(sed -n 's/^ *\([A-Za-z_][A-Za-z0-9_]*\);$$/\1/p' memtrail.version | grep -vx '_init\|_fini'); do \
+		nm -D --defined-only libmemtrail.so | awk '{print $$3}' | grep -qx $$SYMBOL || { echo "$$SYMBOL: not defined"; exit 1; }; \
+	done
 	# check the main program is still symbolized when /proc/self/exe is unreadable
 	$(RM) memtrail.data
 	LD_PRELOAD="$(abspath libmemtrail.so) $(abspath readlink_fail.so)" ./sample > /dev/null
