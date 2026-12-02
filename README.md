@@ -78,6 +78,10 @@ directory.
 Only that process is traced: neither the programs it executes nor the child
 processes it forks are.
 
+To keep the system from slowing to a halt by swapping, the program is stopped
+(with exit status 1 and a `memtrail: warning: out of memory` message) once it
+has allocated half of the physical memory.
+
 View results with
 
     memtrail report --show-maximum --output-graphs
