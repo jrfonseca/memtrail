@@ -195,12 +195,14 @@ _dladdr (const void *address, Dl_info *info) {
       if (l_name[0] == 0 && lm == _r_debug.r_map) {
          // Determine the absolute path to progname
          if (progname[0] == 0) {
-            size_t len = readlink("/proc/self/exe", progname, sizeof progname - 1);
-            if (len <= 0) {
-               strncpy(progname, program_invocation_name, PATH_MAX - 1);
-               len = PATH_MAX - 1;
+            ssize_t len = readlink("/proc/self/exe", progname, sizeof progname - 1);
+            if (len > 0) {
+               progname[len] = 0;
+            } else {
+               // e.g. /proc is not mounted
+               strncpy(progname, program_invocation_name, sizeof progname - 1);
+               progname[sizeof progname - 1] = 0;
             }
-            progname[len] = 0;
          }
          l_name = progname;
       }

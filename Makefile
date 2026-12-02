@@ -49,8 +49,15 @@ gprof2dot.py:
 
 sample: sample.cpp memtrail.h
 
-test: libmemtrail.so sample gprof2dot.py
+readlink_fail.so: readlink_fail.c
+	$(CC) -O2 -Wall -shared -fPIC -o $@ $< -ldl
+
+test: libmemtrail.so sample gprof2dot.py readlink_fail.so
 	$(CXX) $(CXXFLAGS) -DNDEBUG -fsyntax-only memtrail.cpp $$(pkg-config --cflags libunwind)
+	# check the main program is still symbolized when /proc/self/exe is unreadable
+	$(RM) memtrail.data
+	LD_PRELOAD="$(abspath libmemtrail.so) $(abspath readlink_fail.so)" ./sample > /dev/null
+	$(PYTHON) memtrail dump | grep -cw test_malloc
 	$(RM) memtrail.data $(wildcard memtrail.*.json) $(wildcard memtrail.*.dot)
 ifeq ($(COVERAGE),1)
 	$(RM) *.gcda
@@ -78,7 +85,7 @@ profile: benchmark gprof2dot.py
 	./gprof2dot.py -f pstats memtrail.pstats > memtrail.dot
 
 clean:
-	$(RM) libmemtrail.so gprof2dot.py sample benchmark
+	$(RM) libmemtrail.so readlink_fail.so gprof2dot.py sample benchmark
 
 
 .PHONY: all test test-debug bench profile clean
