@@ -39,6 +39,7 @@
 #include <dlfcn.h>
 #include <fcntl.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "memtrail.h"
@@ -634,6 +635,38 @@ test_long_module_name(void)
 }
 
 
+static void *fork_child_leaked;
+
+static void
+fork_child_leak(void)
+{
+   fork_child_leaked = malloc(4096);
+}
+
+
+static void
+test_fork(void)
+{
+   // a pending allocation of the parent, which the child must not write again
+   malloc(1024);
+   leaked += 1024;
+
+   pid_t pid = fork();
+   assert(pid >= 0);
+   if (pid == 0) {
+      // only the parent is traced, so this must not be reported
+      fork_child_leak();
+      memtrail_snapshot();
+      _exit(0);
+   }
+
+   int status;
+   pid_t ret = waitpid(pid, &status, 0);
+   assert(ret == pid);
+   assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+}
+
+
 static void
 test_subprocess(void)
 {
@@ -722,6 +755,7 @@ main(int argc, char *argv[])
    test_vasprintf();
    test_dlclose();
    test_long_module_name();
+   test_fork();
    test_subprocess();
    test_snapshot();
 

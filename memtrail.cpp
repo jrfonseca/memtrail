@@ -266,6 +266,9 @@ static int fd = -1;
 // updates are written out immediately.
 static bool exiting = false;
 
+// Cleared in forked children, as only the original process is traced.
+static bool recording = true;
+
 
 
 struct Module {
@@ -581,6 +584,15 @@ _update(struct header_t *hdr,
         bool allocating = true)
 {
    pthread_mutex_lock(&mutex);
+
+   if (!recording) {
+      // Not traced, so free straight away.
+      if (!allocating) {
+         __libc_free(hdr->ptr);
+      }
+      pthread_mutex_unlock(&mutex);
+      return;
+   }
 
    if (allocating) {
       // Presume allocations created by libstdc++ before we initialized are
@@ -1259,6 +1271,11 @@ PUBLIC void
 memtrail_snapshot(void) {
    pthread_mutex_lock(&mutex);
 
+   if (!recording) {
+      pthread_mutex_unlock(&mutex);
+      return;
+   }
+
    _flush();
 
    _open();
@@ -1289,6 +1306,60 @@ extern "C" void _IO_doallocbuf(FILE *ptr);
 
 
 /*
+ * Fork
+ */
+
+static void
+on_fork_prepare(void)
+{
+   // Don't fork in the middle of an update.
+   pthread_mutex_lock(&mutex);
+}
+
+static void
+on_fork_parent(void)
+{
+   pthread_mutex_unlock(&mutex);
+}
+
+static void
+on_fork_child(void)
+{
+   // Only the original process is traced.  Forget the pending updates,
+   // which the parent will write, and close our copy of the pipe, so that
+   // gzip sees EOF once the parent is done.
+   recording = false;
+
+   struct header_t *it;
+   struct header_t *tmp;
+   for (it = (struct header_t *)hdr_list.next,
+        tmp = (struct header_t *)it->list_head.next;
+        &it->list_head != &hdr_list;
+        it = tmp, tmp = (struct header_t *)tmp->list_head.next) {
+      if (it->allocated) {
+         it->pending = false;
+      } else {
+         __libc_free(it->ptr);
+      }
+   }
+   list_inithead(&hdr_list);
+
+   if (fd >= 0) {
+      close(fd);
+      fd = -1;
+   }
+
+   // Unlocking would fail, as the recursive mutex is owned by the parent's
+   // thread id, so make a fresh one.
+   pthread_mutexattr_t attr;
+   pthread_mutexattr_init(&attr);
+   pthread_mutexattr_settype(&attr, PTHREAD_MUTEX_RECURSIVE);
+   pthread_mutex_init(&mutex, &attr);
+   pthread_mutexattr_destroy(&attr);
+}
+
+
+/*
  * Constructor/destructor
  */
 
@@ -1307,6 +1378,9 @@ on_start(void)
 
    _open();
 
+   // After _open, as it forks gzip.
+   pthread_atfork(on_fork_prepare, on_fork_parent, on_fork_child);
+
    // Abort when the application allocates half of the physical memory, to
    // prevent the system from slowing down to a halt due to swapping
    long pagesize = sysconf(_SC_PAGESIZE);
@@ -1323,9 +1397,15 @@ on_exit(void)
    pthread_mutex_lock(&mutex);
    _flush();
    exiting = true;
+   bool current_recording = recording;
    ssize_t current_max_size = max_size;
    ssize_t current_total_size = total_size;
    pthread_mutex_unlock(&mutex);
+
+   if (!current_recording) {
+      // A forked child: the totals are the parent's.
+      return;
+   }
 
    fprintf(stderr, "memtrail: maximum %zi bytes\n", current_max_size);
    fprintf(stderr, "memtrail: leaked %zi bytes\n", current_total_size);
