@@ -1268,7 +1268,7 @@ on_start(void)
    // prevent the system from slowing down to a halt due to swapping
    long pagesize = sysconf(_SC_PAGESIZE);
    long phys_pages = sysconf(_SC_PHYS_PAGES);
-   limit_size = (ssize_t) std::min((intmax_t) phys_pages / 2, SSIZE_MAX / pagesize) * pagesize;
+   limit_size = (ssize_t) std::min<intmax_t>((intmax_t) phys_pages / 2, SSIZE_MAX / pagesize) * pagesize;
    fprintf(stderr, "memtrail: limiting to %zi bytes\n", limit_size);
 }
 
