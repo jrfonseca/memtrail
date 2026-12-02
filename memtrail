@@ -831,7 +831,7 @@ def report(args):
         '--show-snapshots',
         action="store_true",
         dest="show_snapshots", default=False,
-        help="show deltas between heap snapshots")
+        help="show heap snapshots")
     optparser.add_option(
         '--show-snapshot-deltas',
         action="store_true",
