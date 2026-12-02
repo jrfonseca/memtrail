@@ -362,6 +362,52 @@ test_cxx_nothrow(void) noexcept
 }
 
 
+static void
+expect_bad_alloc(void *(*allocate)(void))
+{
+   bool thrown = false;
+   try {
+      allocate();
+   } catch (const std::bad_alloc &) {
+      thrown = true;
+   }
+   assert(thrown);
+}
+
+
+static unsigned new_handler_calls = 0;
+
+static void
+test_new_handler(void)
+{
+   // give up on the second call
+   if (++new_handler_calls >= 2) {
+      std::set_new_handler(nullptr);
+   }
+}
+
+
+static void
+test_cxx_bad_alloc(void)
+{
+   // throwing new must throw rather than return NULL
+   expect_bad_alloc([]() { return operator new(huge); });
+   expect_bad_alloc([]() { return operator new[](huge); });
+   expect_bad_alloc([]() { return operator new(huge, std::align_val_t{64}); });
+   expect_bad_alloc([]() { return operator new[](huge, std::align_val_t{64}); });
+
+   // the new handler is called until it is removed
+   std::set_new_handler(test_new_handler);
+   expect_bad_alloc([]() { return operator new(huge); });
+   assert(new_handler_calls == 2);
+   assert(std::get_new_handler() == nullptr);
+
+   // nothrow new still returns NULL
+   assert(operator new(huge, std::nothrow) == nullptr);
+   assert(operator new[](huge, std::align_val_t{64}, std::nothrow) == nullptr);
+}
+
+
 struct Aligned
 {
    int dummy;
@@ -543,6 +589,7 @@ main(int argc, char *argv[])
    test_valloc();
    test_cxx();
    test_cxx_nothrow();
+   test_cxx_bad_alloc();
    test_cxx_17();
    test_cxx_17_nothrow();
    test_string();

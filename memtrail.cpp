@@ -987,11 +987,30 @@ asprintf(char **strp, const char *format, ...)
  *   nm -D --defined-only /lib/x86_64-linux-gnu/libstdc++.so.6 | grep '\<_Z[dn]' | c++filt
  */
 
+/**
+ * Throwing operator new must never return NULL: keep calling the new handler
+ * while there is one, and throw std::bad_alloc otherwise.
+ */
+static void *
+_new(size_t alignment, size_t size, unw_context_t *uc)
+{
+   void *ptr;
+   while (!(ptr = _memalign(alignment, size, uc))) {
+      std::new_handler handler = std::get_new_handler();
+      if (!handler) {
+         throw std::bad_alloc();
+      }
+      handler();
+   }
+   return ptr;
+}
+
+
 PUBLIC void *
 operator new(size_t size) noexcept(false) {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _malloc(size, &uc);
+   return _new(MIN_ALIGN, size, &uc);
 }
 
 
@@ -999,7 +1018,7 @@ PUBLIC void *
 operator new[] (size_t size) noexcept(false) {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _malloc(size, &uc);
+   return _new(MIN_ALIGN, size, &uc);
 }
 
 
@@ -1047,7 +1066,7 @@ PUBLIC void *
 operator new(size_t size, std::align_val_t al) noexcept(false) {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _memalign(static_cast<size_t>(al), size, &uc);
+   return _new(static_cast<size_t>(al), size, &uc);
 }
 
 
@@ -1055,7 +1074,7 @@ PUBLIC void *
 operator new[] (size_t size, std::align_val_t al) noexcept(false) {
    unw_context_t uc;
    unw_getcontext(&uc);
-   return _memalign(static_cast<size_t>(al), size, &uc);
+   return _new(static_cast<size_t>(al), size, &uc);
 }
 
 
