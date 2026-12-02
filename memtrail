@@ -702,21 +702,26 @@ class Reporter(Parser):
             else:
                 return True
         else:
-            # Free
+            # Free.  Check for a new maximum before the heap shrinks.
+            self.update_maximum()
+
             try:
                 alloc = self.allocs.pop(addr)
             except KeyError:
                 return
-
-            if self.show_maximum and self.size > self.max_heap.size:
-                self.max_heap.add_heap(self.delta_heap)
-                self.delta_heap = Heap()
 
             assert alloc.size == -ssize
             self.delta_heap.pop(alloc)
             self.size -= alloc.size
 
         self.on_update(stamp)
+
+    def update_maximum(self):
+        # The current heap is max_heap plus delta_heap, so fold the delta into
+        # max_heap whenever the current heap exceeds the maximum so far.
+        if self.show_maximum and self.size > self.max_heap.size:
+            self.max_heap.add_heap(self.delta_heap)
+            self.delta_heap = Heap()
 
     interval = 1000
 
@@ -759,6 +764,9 @@ class Reporter(Parser):
         self.snapshot_no += 1
 
     def on_finish(self):
+        # The maximum may be reached after the last free.
+        self.update_maximum()
+
         if self.show_progress:
             sys.stdout.write('\n')
         if self.show_cum_snapshot_delta:

@@ -69,13 +69,16 @@ define check_maximum
 	     "$$($(PYTHON) memtrail report --show-maximum | sed -n 's/^maximum: \([0-9,]*\)B$$/\1/p' | tr -d ,)"
 endef
 
-test: libmemtrail.so sample gprof2dot.py readlink_fail.so exit_alloc.so
+test: libmemtrail.so sample peak_at_end gprof2dot.py readlink_fail.so exit_alloc.so
 	$(CXX) $(CXXFLAGS) -DNDEBUG -fsyntax-only memtrail.cpp $$(pkg-config --cflags libunwind)
 	# check every symbol the version script exports is defined (_init and
 	# _fini are reached through the dynamic section rather than exported)
 	for SYMBOL in $$(sed -n 's/^ *\([A-Za-z_][A-Za-z0-9_]*\);$$/\1/p' memtrail.version | grep -vx '_init\|_fini'); do \
 		nm -D --defined-only libmemtrail.so | awk '{print $$3}' | grep -qx $$SYMBOL || { echo "$$SYMBOL: not defined"; exit 1; }; \
 	done
+	# check a maximum reached after the last free is reported
+	$(call record,./peak_at_end)
+	$(call check_maximum)
 	# check the main program is still symbolized when /proc/self/exe is unreadable
 	$(RM) memtrail.data
 	LD_PRELOAD="$(abspath libmemtrail.so) $(abspath readlink_fail.so)" ./sample > /dev/null
@@ -117,7 +120,7 @@ profile: benchmark gprof2dot.py
 	./gprof2dot.py -f pstats memtrail.pstats > memtrail.dot
 
 clean:
-	$(RM) libmemtrail.so readlink_fail.so exit_alloc.so libplugin_a.so libplugin_b.so gprof2dot.py sample benchmark
+	$(RM) libmemtrail.so readlink_fail.so exit_alloc.so libplugin_a.so libplugin_b.so gprof2dot.py sample peak_at_end benchmark
 
 
 .PHONY: all test test-debug bench profile clean
