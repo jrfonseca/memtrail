@@ -1220,7 +1220,7 @@ dlclose(void *handle)
  */
 
 
-static size_t last_snapshot_size = 0;
+static ssize_t last_snapshot_size = 0;
 static unsigned snapshot_no = 0;
 
 extern "C"
@@ -1238,8 +1238,8 @@ memtrail_snapshot(void) {
    buf.write(&ptr, sizeof ptr);
    buf.write(&size, sizeof size);
 
-   size_t current_total_size = total_size;
-   size_t current_delta_size;
+   ssize_t current_total_size = total_size;
+   ssize_t current_delta_size;
    if (snapshot_no)
       current_delta_size = current_total_size - last_snapshot_size;
    else
@@ -1292,8 +1292,8 @@ on_exit(void)
    pthread_mutex_lock(&mutex);
    _flush();
    exiting = true;
-   size_t current_max_size = max_size;
-   size_t current_total_size = total_size;
+   ssize_t current_max_size = max_size;
+   ssize_t current_total_size = total_size;
    pthread_mutex_unlock(&mutex);
 
    fprintf(stderr, "memtrail: maximum %zi bytes\n", current_max_size);
