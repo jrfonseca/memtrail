@@ -25,6 +25,8 @@
 
 
 #include <assert.h>
+#include <errno.h>
+#include <stdint.h>
 #include <malloc.h>
 #include <new>
 #include <stdlib.h>
@@ -39,6 +41,12 @@
 
 
 static size_t leaked = 0;
+
+
+// Sizes too large to allocate.  Kept in globals so the compiler cannot see
+// the values and warn about or fold the allocations.
+size_t huge = SIZE_MAX - 64;
+size_t large = PTRDIFF_MAX;
 
 
 static void
@@ -70,6 +78,16 @@ test_malloc(void)
 
    // free nothing
    free(NULL);
+
+   // size overflow
+   errno = 0;
+   p = malloc(huge);
+   assert(!p);
+   assert(errno == ENOMEM);
+   p = malloc(large);
+   assert(!p);
+   p = memalign(4096, huge);
+   assert(!p);
 }
 
 
@@ -119,9 +137,6 @@ test_realloc(void)
    p = realloc(p, 0);
    assert(!p);
 }
-
-
-size_t large = PTRDIFF_MAX;
 
 
 static void

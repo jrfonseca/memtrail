@@ -33,6 +33,7 @@
 #include <stdio.h>
 #include <stdarg.h>
 #include <limits.h>
+#include <stdint.h>
 
 #include <malloc.h>
 #include <errno.h>
@@ -639,7 +640,17 @@ _memalign(size_t alignment, size_t size, unw_context_t *uc)
       ++size;
    }
 
-   ptr = __libc_malloc(alignment + sizeof *hdr + size);
+   // Reject sizes that would overflow the real allocation size, or that
+   // would not fit in the signed sizes used for accounting.
+   size_t real_size;
+   if (__builtin_add_overflow(alignment, sizeof *hdr, &real_size) ||
+       __builtin_add_overflow(real_size, size, &real_size) ||
+       real_size > PTRDIFF_MAX) {
+      errno = ENOMEM;
+      return NULL;
+   }
+
+   ptr = __libc_malloc(real_size);
    if (!ptr) {
       return NULL;
    }
