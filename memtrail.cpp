@@ -156,18 +156,14 @@ _dladdr (const void *address, Dl_info *info) {
     * race condition when a new shared library is opened.  We should keep a
     * cache of this info to improve our odds.
     *
-    * Another alternative would be to use /self/proc/maps
+    * Another alternative would be to use /proc/self/maps
     */
    if (_r_debug.r_state != r_debug::RT_CONSISTENT) {
       fprintf(stderr, "memtrail: warning: inconsistent r_debug state\n");
    }
 
-   if (0) fprintf(stderr, "0x%lx:\n", addr);
-
+   // r_map is the head of the list
    assert(lm->l_prev == 0);
-   while (lm->l_prev) {
-      lm = lm->l_prev;
-   }
 
    while (lm) {
 
@@ -207,7 +203,6 @@ _dladdr (const void *address, Dl_info *info) {
          l_name = progname;
       }
 
-      if (0) fprintf(stderr, "  0x%p, 0x%lx, %s\n", lm, l_addr, l_name);
       const ElfW(Ehdr) *l_ehdr = (const ElfW(Ehdr) *)l_addr;
       const ElfW(Phdr) *l_phdr = (const ElfW(Phdr) *)(l_addr + l_ehdr->e_phoff);
       for (int i = 0; i < l_ehdr->e_phnum; ++i) {
@@ -215,7 +210,6 @@ _dladdr (const void *address, Dl_info *info) {
             ElfW(Addr) start = lm->l_addr + l_phdr[i].p_vaddr;
             ElfW(Addr) stop = start + l_phdr[i].p_memsz;
 
-            if (0) fprintf(stderr, "    0x%lx-0x%lx \n", start, stop);
             if (start <= addr && addr < stop) {
                info->dli_fname = l_name;
                info->dli_fbase = (void *)l_addr;
@@ -227,21 +221,6 @@ _dladdr (const void *address, Dl_info *info) {
       }
 
       lm = lm->l_next;
-   }
-
-   if (0) {
-      int fd = open("/proc/self/maps", O_RDONLY);
-      do {
-         char buf[512];
-         size_t nread = read(fd, buf, sizeof buf);
-         if (!nread) {
-            break;
-         }
-         ssize_t nwritten;
-         nwritten = write(STDERR_FILENO, buf, nread);
-         (void)nwritten;
-      } while (true);
-      close(fd);
    }
 
    return 0;
