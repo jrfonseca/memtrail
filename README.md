@@ -17,10 +17,10 @@ Features
 
 * Very little runtime overhead
 
-* Will immediately output maxmimum memory allocated and total leaked memory at
+* Will immediately output maximum memory allocated and total leaked memory at
   the end of program execution.
 
-* Text trees show callstacks for memory consuption or leaks
+* Text trees show callstacks for memory consumption or leaks
 
 * Can produce graphs showing flow of memory consumption or leaks
 
@@ -54,7 +54,7 @@ Run the application you want to debug as
 
     memtrail record /path/to/application [args...]
 
-and it will generate a record  `memtrail.data` in the current
+and it will generate a record `memtrail.data` in the current
 directory.
 
 View results with
