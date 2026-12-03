@@ -21,7 +21,7 @@ libunwind/configure: libunwind/configure.ac
 	autoreconf -i libunwind
 
 libunwind/Makefile: libunwind/configure
-	cd libunwind && ./configure --disable-cxx-exceptions --disable-debug-frame --disable-block-signals --disable-shared --enable-static --with-pic --prefix=$(abspath local)
+	cd libunwind && ./configure --disable-cxx-exceptions --disable-debug-frame --disable-block-signals --disable-shared --enable-static --with-pic --disable-tests --disable-documentation --prefix=$(abspath local)
 
 local/lib/pkgconfig/libunwind.pc: libunwind/Makefile
 	$(MAKE) -C libunwind install
