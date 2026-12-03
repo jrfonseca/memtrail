@@ -76,7 +76,7 @@ measure code coverage of the library (written to `coverage.html`, which
 requires [gcovr](https://gcovr.com/)), run
 
 ```sh
-make COVERAGE=1 test
+make coverage
 ```
 
 ## Usage

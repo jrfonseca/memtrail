@@ -59,6 +59,14 @@ ifeq ($(COVERAGE),1)
 	$(PYTHON) -m gcovr --exclude-unreachable-branches --exclude-throw-branches --object-directory . --html-details coverage.html
 endif
 
+# Rebuild everything with coverage instrumentation, and test.  The
+# instrumented library is removed afterwards (even if the tests fail), so
+# that later builds don't pick it up, as it isn't rebuilt when only COVERAGE
+# changes.
+coverage:
+	$(MAKE) clean
+	$(MAKE) COVERAGE=1 test; status=$$?; $(RM) libmemtrail.so *.gcda *.gcno; exit $$status
+
 test-debug: libmemtrail.so
 	$(MAKE) -C tests test-debug
 
@@ -70,7 +78,8 @@ profile: libmemtrail.so gprof2dot.py
 
 clean:
 	$(RM) libmemtrail.so gprof2dot.py
+	$(RM) *.gcda *.gcno coverage*.html coverage.css
 	$(MAKE) -C tests clean
 
 
-.PHONY: all test test-debug bench profile clean
+.PHONY: all test coverage test-debug bench profile clean
