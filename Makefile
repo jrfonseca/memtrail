@@ -9,7 +9,7 @@ endif
 
 PYTHON ?= python3
 
-all: libmemtrail.so benchmark
+all: libmemtrail.so
 
 libmemtrail.so: memtrail.cpp memtrail.version
 
@@ -40,9 +40,6 @@ libmemtrail.so: Makefile
 	pkg-config --cflags --libs --static libunwind
 	$(CXX) -O2 -g2 $(CXXFLAGS) -shared -fPIC -Wl,--version-script,memtrail.version -o $@ memtrail.cpp $$(pkg-config --cflags --libs --static libunwind) -ldl
 
-%: %.cpp
-	$(CXX) -O0 -g2 -Wno-unused-result -o $@ $< -ldl
-
 gprof2dot.py:
 	wget --quiet --timestamping https://raw.githubusercontent.com/jrfonseca/gprof2dot/main/gprof2dot.py
 	chmod +x gprof2dot.py
@@ -65,18 +62,14 @@ endif
 test-debug: libmemtrail.so
 	$(MAKE) -C tests test-debug
 
-bench: libmemtrail.so benchmark
-	$(RM) memtrail.data
-	$(PYTHON) memtrail record ./benchmark
-	time -p $(PYTHON) memtrail report --show-maximum
+bench: libmemtrail.so
+	$(MAKE) -C tests bench
 
-profile: benchmark gprof2dot.py
-	$(PYTHON) memtrail record ./benchmark
-	$(PYTHON) -m cProfile -o memtrail.pstats -- memtrail report --show-maximum
-	./gprof2dot.py -f pstats memtrail.pstats > memtrail.dot
+profile: libmemtrail.so gprof2dot.py
+	$(MAKE) -C tests profile
 
 clean:
-	$(RM) libmemtrail.so gprof2dot.py benchmark
+	$(RM) libmemtrail.so gprof2dot.py
 	$(MAKE) -C tests clean
 
 

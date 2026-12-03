@@ -1,5 +1,5 @@
-# Tests, run from this directory, so that the traces and reports they write
-# stay here.  Normally run through `make test` in the parent directory.
+# Tests and benchmarks, run from this directory, so that the traces and
+# reports they write stay here.  Normally run through `make test` in the parent directory.
 
 CXX ?= g++
 PYTHON ?= python3
@@ -8,7 +8,7 @@ MEMTRAIL = $(PYTHON) $(abspath ../memtrail)
 LIBMEMTRAIL = $(abspath ../libmemtrail.so)
 GPROF2DOT = $(abspath ../gprof2dot.py)
 
-all: sample peak_at_end readlink_fail.so exit_alloc.so
+all: sample peak_at_end readlink_fail.so exit_alloc.so benchmark
 
 # Built by the parent directory's Makefile
 ../libmemtrail.so ../gprof2dot.py:
@@ -72,9 +72,19 @@ test-debug: ../libmemtrail.so sample
 	$(RM) memtrail.data $(wildcard memtrail.*.json) $(wildcard memtrail.*.dot)
 	$(MEMTRAIL) record --debug ./sample
 
-clean:
-	$(RM) sample peak_at_end libplugin_a.so libplugin_b.so readlink_fail.so exit_alloc.so
-	$(RM) -r test-cwd __pycache__
-	$(RM) memtrail.data memtrail.*.json memtrail.*.dot memtrail.*.out
+bench: ../libmemtrail.so benchmark
+	$(RM) memtrail.data
+	$(MEMTRAIL) record ./benchmark
+	time -p $(MEMTRAIL) report --show-maximum
 
-.PHONY: all test test-debug clean
+profile: ../libmemtrail.so ../gprof2dot.py benchmark
+	$(MEMTRAIL) record ./benchmark
+	$(PYTHON) -m cProfile -o memtrail.pstats -- $(abspath ../memtrail) report --show-maximum
+	$(GPROF2DOT) -f pstats memtrail.pstats > memtrail.dot
+
+clean:
+	$(RM) sample peak_at_end benchmark libplugin_a.so libplugin_b.so readlink_fail.so exit_alloc.so
+	$(RM) -r test-cwd __pycache__
+	$(RM) memtrail.data memtrail.*.json memtrail.*.dot memtrail.*.out memtrail.dot memtrail.pstats
+
+.PHONY: all test test-debug bench profile clean
