@@ -213,3 +213,78 @@ heaptrack's advantages:
   deliberately doesn't record.
 - Lower overhead, and much faster analysis, in most cases.
 - More widely used and actively maintained.
+
+### memtrail-style call trees from heaptrack
+
+`heaptrack_print` doesn't print call trees like `memtrail report` does, but
+its flame graph output has the data to build one.  Save this script as
+`heaptrack_tree.py`:
+
+```python
+import sys
+
+tree = {}  # frame -> [bytes, children]
+total = 0
+for line in sys.stdin:
+    stack, _, cost = line.rpartition(' ')
+    cost = int(cost)
+    total += cost
+    children = tree
+    for frame in reversed(stack.split(';')[:-1]):  # allocation site first
+        node = children.setdefault(frame, [0, {}])
+        node[0] += cost
+        children = node[1]
+
+def show(children, indent):
+    for frame, (cost, grandchildren) in sorted(children.items(), key=lambda item: -item[1][0]):
+        if cost * 100 >= total:  # skip branches below 1%
+            print(f'{indent}-> {cost * 100 / total:.2f}% ({cost:,}B): {frame}')
+            show(grandchildren, indent + '  ')
+
+print(f'{total:,}B')
+show(tree, '')
+```
+
+Then record the program, export the leaked bytes of each call stack, and
+print the tree, allocation sites first:
+
+```
+heaptrack -o heaptrack.out ./program
+heaptrack_print -f heaptrack.out.zst -p 0 -a 0 -T 0 \
+    --flamegraph-cost-type leaked -F leaked.stacks
+python3 heaptrack_tree.py < leaked.stacks
+```
+
+For the sample (built with `-DNDEBUG`, since some of its checks only hold
+under memtrail, and without `test_long_module_name`, see below), that prints
+something like
+
+```
+354,252B
+-> 74.00% (262,144B): test_reallocarray (sample.cpp)
+  -> 74.00% (262,144B): main (sample.cpp)
+-> 18.54% (65,664B): operator new(unsigned long, std::align_val_t)
+  -> 9.27% (32,832B): test_cxx_17 (sample.cpp)
+    -> 9.27% (32,832B): main (sample.cpp)
+  -> 9.25% (32,768B): operator new[](unsigned long, std::align_val_t, std::nothrow_t const&)
+    -> 9.25% (32,768B): test_cxx_17_nothrow (sample.cpp)
+      -> 9.25% (32,768B): main (sample.cpp)
+-> 2.31% (8,192B): plugin_a_leak (plugin.c)
+  -> 2.31% (8,192B): plugin_call (sample.cpp)
+    -> 2.31% (8,192B): test_dlclose (sample.cpp)
+      -> 2.31% (8,192B): main (sample.cpp)
+...
+```
+
+Use `--flamegraph-cost-type peak` instead for the equivalent of
+`--show-maximum`.  Some caveats, as of heaptrack 1.5:
+
+- The stacks have file names, but no line numbers.  `heaptrack_print -l 1`
+  has line numbers, but lists each stack separately instead of as a tree.
+- The massif export (`heaptrack_print -M`), whose format memtrail's text trees
+  follow, writes trees without branches and the header last, so `ms_print`
+  rejects it.
+- The `test_reallocarray` leak above is wrong: heaptrack misses the
+  `reallocarray(p, 0, size)` that frees it.
+- heaptrack aborts on `dlopen` of a library whose path is close to `PATH_MAX`
+  long, as in the sample's `test_long_module_name`.
