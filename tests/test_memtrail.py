@@ -16,7 +16,7 @@ import tempfile
 import unittest
 
 
-MEMTRAIL = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'memtrail')
+MEMTRAIL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'memtrail')
 
 
 def load_memtrail():
