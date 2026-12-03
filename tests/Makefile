@@ -1,6 +1,8 @@
 # Tests and benchmarks, run from this directory, so that the traces and
 # reports they write stay here.  Normally run through `make test` in the parent directory.
 
+COVERAGE ?= 0
+
 CXX ?= g++
 PYTHON ?= python3
 
@@ -34,10 +36,18 @@ define record
 endef
 
 # Check the report's maximum matches the one the library printed at exit.
+# Skipped with coverage, as the gcov runtime allocates while writing its data
+# at exit, after the library printed it, and those allocations are recorded.
+ifeq ($(COVERAGE),1)
+define check_maximum
+	@echo "skipping the maximum check with coverage"
+endef
+else
 define check_maximum
 	test "$$(sed -n 's/^memtrail: maximum \([0-9]*\) bytes$$/\1/p' memtrail.record.out)" = \
 	     "$$($(MEMTRAIL) report --show-maximum | sed -n 's/^maximum: \([0-9,]*\)B$$/\1/p' | tr -d ,)"
 endef
+endif
 
 test: ../libmemtrail.so ../gprof2dot.py all
 	$(PYTHON) -m unittest test_memtrail
